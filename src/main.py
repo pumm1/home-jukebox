@@ -60,11 +60,14 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://192.168.1.208:5173",
-    ],
+    # localhost or any private LAN address, so a changed IP doesn't break the UI
+    allow_origin_regex=(
+        r"http://(localhost|127\.0\.0\.1"
+        r"|192\.168\.\d+\.\d+"
+        r"|10\.\d+\.\d+\.\d+"
+        r"|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+"
+        r"):5173"
+    ),
     allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
 )
