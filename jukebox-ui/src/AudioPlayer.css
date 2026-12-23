@@ -5,6 +5,13 @@
     gap: 8px;
 }
 
+.audioPlayer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 160px;
+    align-items: center;
+    gap: 16px;
+}
+
 .genericIcon {
     width: 36px;
     height: 36px;
@@ -29,4 +36,58 @@
 .playerArtist {
     font-weight: 400;
     font-size: 16px;
+}
+
+.ascii-meter {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2px;
+    height: 32px;
+    overflow: hidden;
+    white-space: pre;
+    font-family: monospace;
+    font-size: 20px;
+    line-height: 1;
+    color: #ffffff;
+}
+
+.ascii-meter span {
+    display: inline-block;
+    width: 10px;
+    text-align: center;
+    flex: 0 0 10px;
+}
+
+.playerTrack,
+.playerArtist {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.playerTrack {
+    color: white;
+    font-weight: 500;
+}
+
+.playerArtist {
+    font-weight: 400;
+    font-size: 16px;
+}
+
+.playerControls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.trackInfo {
+    width: 300px;
+}
+
+.visualizerSlot {
+    width: 160px;
+    overflow: hidden;
 }

@@ -4,6 +4,7 @@ import copied from './assets/copied.svg'
 import copy from './assets/copy.svg'
 import pauseIcon from './assets/pause.svg'
 import playIcon from './assets/play.svg'
+import muteIcon from './assets/mute.svg'
 
 import './Common.css'
 
@@ -23,8 +24,9 @@ export const GenericIcon = ({ src }: GenericIconProps) => (
 )
 
 //TODO: move to common place
-export const PlayIcon = ({ }) => <GenericIcon src={playIcon} />
-export const PauseIcon = ({ }) => <GenericIcon src={pauseIcon} />
+export const PlayIcon = ({}) => <GenericIcon src={playIcon} />
+export const PauseIcon = ({}) => <GenericIcon src={pauseIcon} />
+export const MuteIcon = ({}) => <GenericIcon src={muteIcon}/>
 
 export const CopyIcon = ({}) => <GenericIcon src={copy}/>
 export const CopiedIcon = ({}) => <GenericIcon src={copied}/>
