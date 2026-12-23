@@ -1,4 +1,5 @@
-export const API_URL = "http://192.168.1.208:9000"
+// The backend runs on the same machine that serves the UI
+export const API_URL = `http://${window.location.hostname}:9000`
 
 export const streamPath = (file: string): string =>
   `${API_URL}/stream/${encodeURI(file)}`
@@ -83,7 +84,7 @@ export interface AlbumRes {
   title: string
   artist_id: number
   artist_name: string
-  mb_release_id?: string
+  mb_release_id?: string | null
 }
 
 export interface ArtistRes {
@@ -92,8 +93,8 @@ export interface ArtistRes {
   mbid?: string | null
   country?: string | null
   spotify?: string | null
-  youtube?: string | null
-  official?: string | null
+  youtube?: string | null
+  official?: string | null
   disambiguation?: string | null
   albums: AlbumRes[]
 }
@@ -234,27 +235,8 @@ export const updateAlbumReleaseId = async (
   console.log("Artist MBID updated");
 }
 
-export const albumImgByReleaseId = async (
-  releaseId: string,
-  signal?: AbortSignal
-) => {
-  const response = await fetch(
-    `${API_URL}/albums/${releaseId}/image`,
-    { signal }
-  )
-
-  if (response.status === 404) {
-    return null
-  }
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch album image: ${response.status}`)
-  }
-
-  const blob = await response.blob()
-
-  return URL.createObjectURL(blob)
-}
+export const albumImageUrl = (releaseId: string): string =>
+  `${API_URL}/albums/${encodeURIComponent(releaseId)}/image`
 
 export const albumTracks = async (album_id: number) => {
   const response = await fetch(
@@ -262,7 +244,7 @@ export const albumTracks = async (album_id: number) => {
   );
 
   if (!response.ok) {
-    return null
+    throw new Error(`Album tracks failed: ${response.status}`);
   }
 
   return await response.json() as TrackRes[];

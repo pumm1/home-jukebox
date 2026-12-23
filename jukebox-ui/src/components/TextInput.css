@@ -1,0 +1,25 @@
+.textInput {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+    background: var(--surface);
+    color: var(--text-strong);
+    font: inherit;
+}
+
+.textInput:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.textInput::placeholder {
+    color: var(--text-muted);
+}
+
+.textInput:disabled {
+    background: transparent;
+    color: var(--text-muted);
+}

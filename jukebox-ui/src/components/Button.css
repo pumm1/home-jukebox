@@ -1,0 +1,56 @@
+.button,
+.iconButton,
+.linkButton {
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.button {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-small);
+    background: var(--surface-raised);
+    color: var(--text-strong);
+    font-size: 0.875rem;
+    white-space: nowrap;
+}
+
+.button:hover:not(:disabled) {
+    border-color: var(--text-muted);
+}
+
+.button:disabled,
+.iconButton:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.iconButton {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 6px;
+    border-radius: 50%;
+}
+
+.iconButton.large {
+    font-size: 1.6rem;
+    color: var(--text-strong);
+}
+
+.iconButton:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--accent);
+}
+
+.linkButton {
+    padding: 0;
+    text-align: left;
+}
+
+.linkButton:hover {
+    color: var(--accent);
+    text-decoration: underline;
+}

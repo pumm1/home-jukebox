@@ -1,323 +1,182 @@
-import { useEffect, useState } from 'react'
-import { albumImgByReleaseId, albumTracks, getAlbum, searchAlbums, searchArtists, searchTracks } from './api/client'
-
+import { useState } from 'react'
+import { albumTracks, getAlbum, searchAlbums, searchArtists, searchTracks } from './api/client'
 import type { AlbumRes, ArtistRes, TrackRes } from './api/client'
+import { AlbumCover } from './components/AlbumCover'
+import { IconButton, LinkButton } from './components/Button'
+import { DetailList } from './components/DetailList'
+import { ItemList } from './components/ItemList'
+import { ListRow } from './components/ListRow'
+import { SearchableList } from './components/SearchableList'
+import { SplitView } from './components/SplitView'
+import { useFetched } from './hooks/useFetched'
 
 import './Library.css'
-import { PlayIcon } from './Common'
-import { DividedContents } from './DividedContents'
 
-interface ListingRowProps {
-    mainItem: React.ReactElement
-    secondaryItem?: React.ReactElement
-    additionalItem?: React.ReactElement
-}
-
-export const ListingRow = ({ mainItem, secondaryItem, additionalItem }: ListingRowProps) =>
-    <div className="track">
-        <div className="trackMain">
-            <span className="trackTitle">{mainItem}</span>
-            {secondaryItem && (
-                <span className="artist">{secondaryItem}</span>
-            )}
-        </div>
-
-        {additionalItem && (
-            <div className="album">{additionalItem}</div>
-        )}
-    </div>
-
-
-interface TrackRowProps {
-    track: TrackRes
+interface LibraryProps {
     setTrack: (id: number) => void
-    showPlay?: boolean
-    setAlbum?: (id: number) => void
 }
 
-export const TrackRow = ({ track, setTrack, showPlay, setAlbum }: TrackRowProps) => {
-    const { album_name, album_id, artist_name, title } = track
-    const showAlbumInfo: boolean = !!album_id && !!setAlbum
-    return (
-        <div className="listRow">
-            <ListingRow mainItem={<>{title}</>} secondaryItem={<>{artist_name}</>} additionalItem={showAlbumInfo && <span className='trackAlbum' onClick={() => setAlbum(album_id)}>{album_name}</span>} />
+interface TrackRowProps extends LibraryProps {
+    track: TrackRes
+    onSelectAlbum?: (id: number) => void
+}
 
-            {showPlay && (
-                <button onClick={() => setTrack(track.id)}>
-                    <PlayIcon />
-                </button>
-            )}
-        </div>
+const TrackRow = ({ track, setTrack, onSelectAlbum }: TrackRowProps) => {
+    const { id, title, artist_name, album_id, album_name } = track
+
+    return (
+        <ListRow
+            title={title}
+            subtitle={
+                <>
+                    {artist_name}
+                    {!!album_id && onSelectAlbum && (
+                        <> · <LinkButton onClick={() => onSelectAlbum(album_id)}>{album_name}</LinkButton></>
+                    )}
+                </>
+            }
+            trailing={<IconButton icon="play" label={`Play ${title}`} onClick={() => setTrack(id)} />}
+        />
     )
 }
 
-interface ArtistRowProps {
-    artist: ArtistRes
-    setArtist: (a: ArtistRes) => void
-}
-
-export const ArtistRow = ({ artist, setArtist }: ArtistRowProps) => {
-    return (
-        <div className="listRow" onClick={() => setArtist(artist)}>
-            <ListingRow
-                mainItem={<>{artist.name}</>}
-            />
-        </div>
-    )
-}
-
-interface PlainAlbumRowProps {
+interface AlbumRowProps {
     album: AlbumRes
-    hideArtist?: boolean
+    subtitle?: string
+    selected?: boolean
     onClick?: () => void
 }
 
-const PlainAlbumRow = ({ album, hideArtist, onClick }: PlainAlbumRowProps) => {
-    const { artist_name, title } = album
-    const [img, setImg] = useState<string | null>(null)
+const AlbumRow = ({ album, ...rowProps }: AlbumRowProps) =>
+    <ListRow title={album.title} leading={<AlbumCover releaseId={album.mb_release_id} />} {...rowProps} />
 
-    useEffect(() => {
-        if (album.mb_release_id === undefined) {
-            setImg(null)
-            return
-        }
+interface AlbumDetailProps extends LibraryProps {
+    albumId: number
+}
 
-        const controller = new AbortController()
-        let objectUrl: string | null = null
-
-        albumImgByReleaseId(album.mb_release_id, controller.signal)
-            .then(url => {
-                if (url !== null) {
-                    objectUrl = url
-                    setImg(url)
-                }
-            })
-            .catch(error => {
-                if (error.name !== 'AbortError') {
-                    console.error('Failed to load album image', error)
-                }
-            })
-
-        return () => {
-            controller.abort()
-
-            if (objectUrl !== null) {
-                URL.revokeObjectURL(objectUrl)
-            }
-        }
-    }, [album.mb_release_id])
+const AlbumDetail = ({ albumId, setTrack }: AlbumDetailProps) => {
+    const { data: album } = useFetched(getAlbum, albumId)
+    const { data: tracks, failed } = useFetched(albumTracks, albumId)
 
     return (
-        <div className="listRow" style={onClick === undefined ? { "pointerEvents": "none" } : undefined} onClick={onClick}>
-            <ListingRow
-                mainItem={<>{title}</>}
-                additionalItem={!!hideArtist ? undefined : <>{artist_name}</>}
+        <>
+            {album && (
+                <header className="albumHeader">
+                    <AlbumCover releaseId={album.mb_release_id} size="large" />
+                    <div>
+                        <h2>{album.title}</h2>
+                        <p>{album.artist_name}</p>
+                    </div>
+                </header>
+            )}
+            <ItemList
+                items={tracks}
+                failed={failed}
+                emptyMessage="This album has no tracks."
+                renderItem={track => <TrackRow track={track} setTrack={setTrack} />}
             />
-            {img && <img className="thumbnail" src={img} />}
-        </div>
+        </>
     )
 }
 
-interface AlbumRowProps extends PlainAlbumRowProps {
-    setTrack: (id: number) => void
-    setAlbum?: (album: AlbumRes) => void
-}
-
-export const AlbumRow = ({ album, setAlbum }: AlbumRowProps) =>
-    <PlainAlbumRow album={album} onClick={() => setAlbum(album)} />
-
-interface TrackListProps {
-    tracks: TrackRes[]
-    setTrack: (id: number) => void
-    setAlbum?: (id: number) => void
-}
-
-const TrackList = ({ tracks, setTrack, setAlbum }: TrackListProps) =>
-    <div className='tracks'>
-        {tracks.map(t => <TrackRow key={`track-${t.id}`} setTrack={setTrack} track={t} showPlay={true} setAlbum={setAlbum} />)}
-    </div>
-
-export interface LibraryProps {
-    setTrack: (id: number) => void
-}
-
 export const TrackLibrary = ({ setTrack }: LibraryProps) => {
-    const [query, setQuery] = useState('')
-    const [tracks, setTracks] = useState<TrackRes[]>([])
-    const [selectedAlbum, setSelectedAlbum] = useState<number | undefined>()
-    const [album, setAlbum] = useState<AlbumRes | undefined>()
-    const [additionalTracks, setAdditionalTracks] = useState<TrackRes[]>([])
-
-    useEffect(() => {
-        !!selectedAlbum && getAlbum(selectedAlbum).then(setAlbum).then(() => albumTracks(selectedAlbum).then(setAdditionalTracks))
-    }, [selectedAlbum])
-
-    useEffect(() => {
-        searchTracks(query).then(setTracks)
-    }, [query])
+    const [albumId, setAlbumId] = useState<number>()
 
     return (
-        <DividedContents
-            content1={
-                <>
-                    <div className='search'>
-                        <input placeholder='Search tracks..' type='text' onChange={e => setQuery(e.target.value)} />
-                    </div>
-                    <br />
-                    <TrackList setTrack={setTrack} tracks={tracks} setAlbum={setSelectedAlbum} />
-                </>
+        <SplitView
+            main={
+                <SearchableList
+                    label="Search tracks"
+                    emptyMessage="No tracks found."
+                    search={searchTracks}
+                    renderItem={track => <TrackRow track={track} setTrack={setTrack} onSelectAlbum={setAlbumId} />}
+                />
             }
-            content2={
-                !!album ?
-                    <>
-                        {selectedAlbum !== undefined && <h3>{album.title}</h3>}
-                        <TrackList setTrack={setTrack} tracks={additionalTracks} />
-                    </>
-                    :
-                    <></>
-            }
+            detail={albumId && <AlbumDetail key={albumId} albumId={albumId} setTrack={setTrack} />}
+            placeholder="Select a track's album to see it here."
         />
     )
 }
 
 export const AlbumLibrary = ({ setTrack }: LibraryProps) => {
-    const [query, setQuery] = useState('')
-    const [albums, setAlbums] = useState<AlbumRes[]>([])
-    const [selectedAlbum, setSelectedAlbum] = useState<AlbumRes | undefined>(undefined)
-    const [selectedAlbumTracks, setSelectedAlbumTracks] = useState<TrackRes[]>([])
-
-    useEffect(() => {
-        searchAlbums(query).then(setAlbums)
-    }, [query])
-
-
-    useEffect(() => {
-        selectedAlbum !== undefined && albumTracks(selectedAlbum.id).then(setSelectedAlbumTracks)
-    }, [selectedAlbum])
+    const [albumId, setAlbumId] = useState<number>()
 
     return (
-        <DividedContents
-            content1={
-                <>
-                    <div className="search">
-                        <input
-                            placeholder="Search albums.."
-                            type="text"
-                            onChange={e => setQuery(e.target.value)}
+        <SplitView
+            main={
+                <SearchableList
+                    label="Search albums"
+                    emptyMessage="No albums found."
+                    search={searchAlbums}
+                    renderItem={album =>
+                        <AlbumRow
+                            album={album}
+                            subtitle={album.artist_name}
+                            selected={album.id === albumId}
+                            onClick={() => setAlbumId(album.id)}
                         />
-                    </div>
-                    <br />
-                    <div className="tracks">
-                        {albums.map(a =>
-                            <AlbumRow
-                                key={`album-${a.id}`}
-                                setAlbum={setSelectedAlbum}
-                                setTrack={setTrack}
-                                album={a}
-                            />
-                        )}
-                    </div>
-                </>
+                    }
+                />
             }
-            content2={
-                <>
-                    {selectedAlbum !== undefined && <h3>{selectedAlbum.title}</h3>}
-                    <TrackList setTrack={setTrack} tracks={selectedAlbumTracks} />
-                </>
-            }
+            detail={albumId && <AlbumDetail key={albumId} albumId={albumId} setTrack={setTrack} />}
+            placeholder="Select an album to see its tracks."
         />
     )
 }
 
-type Param = {
-    key: string
-    name: string
-    value: React.ReactNode
+interface ExternalLinkProps {
+    href: string
+    children: React.ReactNode
 }
 
-interface ParamModalProps {
-    params: Param[]
-}
-const ParamModal = ({ params }: ParamModalProps) =>
-    <div className="param-list">
-        {params.map(({ name, value, key }) => (
-            !!value &&
-            <div className="param-row" key={key}>
-                <dt>{name}</dt>
-                <dd>{value}</dd>
-            </div>
-        )
-        )}
-    </div>
+const ExternalLink = ({ href, children }: ExternalLinkProps) =>
+    <a href={href} target="_blank" rel="noreferrer">{children}</a>
 
-interface ArtistInfoProps {
+interface ArtistDetailProps {
     artist: ArtistRes
 }
 
-const ArtistInfo = ({ artist }: ArtistInfoProps) => {
-    const { id, name, country, youtube, spotify, official, disambiguation, albums } = artist
-
-    const artistParams: Param[] = [
-        { key: `artist-${id}`, name: 'Artist', value: <b>{name}</b> },
-        { key: `artist-info-${id}`, name: 'Info', value: disambiguation },
-        { key: `artist-country-${id}`, name: 'Country', value: country },
-        { key: `artist-official-${id}`, name: '', value: official ? <a href={official}>Official Website</a> : undefined },
-        { key: `artist-youtube-${id}`, name: '', value: youtube ? <a href={youtube}>YouTube</a> : undefined },
-        { key: `artist-spotify-${id}`, name: '', value: spotify ? <a href={spotify}>Spotify</a> : undefined },
-    ]
+const ArtistDetail = ({ artist }: ArtistDetailProps) => {
+    const { name, country, youtube, spotify, official, disambiguation, albums } = artist
 
     return (
-        <div className='artistInfo'>
-            <ParamModal params={artistParams} />
-
-            {albums.map(a =>
-                <PlainAlbumRow
-                    key={`artist-${id}-album-${a.id}`}
-                    album={a}
-                    hideArtist
-                />)}
-        </div>
+        <>
+            <h2>{name}</h2>
+            <DetailList
+                details={[
+                    { label: 'Info', value: disambiguation },
+                    { label: 'Country', value: country },
+                    { label: 'Website', value: official && <ExternalLink href={official}>Official website</ExternalLink> },
+                    { label: 'Videos', value: youtube && <ExternalLink href={youtube}>YouTube</ExternalLink> },
+                    { label: 'Streaming', value: spotify && <ExternalLink href={spotify}>Spotify</ExternalLink> },
+                ]}
+            />
+            <ItemList
+                items={albums}
+                emptyMessage="No albums from this artist."
+                renderItem={album => <AlbumRow album={album} />}
+            />
+        </>
     )
 }
 
-export const ArtistLibrary = ({ }) => {
-    const [query, setQuery] = useState('')
-    const [artists, setArtists] = useState<ArtistRes[]>([])
-    const [selectedArtist, setArtist] = useState<ArtistRes | undefined>(undefined)
-
-    useEffect(() => {
-        searchArtists(query).then(setArtists)
-    }, [query])
+export const ArtistLibrary = () => {
+    const [artist, setArtist] = useState<ArtistRes>()
 
     return (
-        <DividedContents
-            content1={
-                <>
-                    <div className="search">
-                        <input
-                            placeholder="Search artists.."
-                            type="text"
-                            onChange={e => setQuery(e.target.value)}
-                        />
-                    </div>
-                    <br />
-                    <div className="tracks">
-                        {artists.map(a =>
-                            <ArtistRow
-                                key={`artist-${a.id}`}
-                                artist={a}
-                                setArtist={setArtist}
-                            />
-                        )}
-                    </div>
-                </>
+        <SplitView
+            main={
+                <SearchableList
+                    label="Search artists"
+                    emptyMessage="No artists found."
+                    search={searchArtists}
+                    renderItem={item =>
+                        <ListRow title={item.name} selected={item.id === artist?.id} onClick={() => setArtist(item)} />
+                    }
+                />
             }
-            content2={
-                <>
-                    {selectedArtist !== undefined && <ArtistInfo artist={selectedArtist} />}
-                </>
-            }
+            detail={artist && <ArtistDetail artist={artist} />}
+            placeholder="Select an artist to see their details."
         />
     )
 }
-

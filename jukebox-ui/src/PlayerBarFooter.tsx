@@ -1,27 +1,27 @@
-import { useEffect, useState } from 'react'
+import { getAlbum, getTrackById } from './api/client'
 import { AudioPlayer } from './AudioPlayer'
+import { useFetched } from './hooks/useFetched'
 
 import './PlayerBarFooter.css'
-import { getTrackById, type TrackRes } from './api/client'
+
+const getSelectedTrack = async (trackId?: number) =>
+    trackId === undefined ? undefined : getTrackById(trackId)
+
+const getTrackAlbum = async (albumId?: number | null) =>
+    albumId ? getAlbum(albumId) : undefined
 
 interface PlayerBarFooterProps {
     trackId?: number
 }
 
-const PlayerBarFooter = ({trackId}: PlayerBarFooterProps) => {
-
-    const [track, setTrack] = useState<TrackRes | undefined>()
-
-    useEffect(() => {
-        trackId !== undefined && getTrackById(trackId).then(setTrack)
-    }, [trackId])
+const PlayerBarFooter = ({ trackId }: PlayerBarFooterProps) => {
+    const { data: track } = useFetched(getSelectedTrack, trackId)
+    const { data: album } = useFetched(getTrackAlbum, track?.album_id)
 
     return (
-        <nav className="playerBarFooter">
-            <div className="navbar-left">
-                <AudioPlayer track={track}/>
-            </div>
-        </nav>
+        <footer className="playerBarFooter">
+            <AudioPlayer track={track} coverReleaseId={album?.mb_release_id} />
+        </footer>
     )
 }
 

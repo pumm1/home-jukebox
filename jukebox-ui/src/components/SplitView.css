@@ -1,0 +1,33 @@
+.splitView {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+}
+
+.splitPane {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    padding: 0 16px;
+    overflow-y: auto;
+}
+
+.splitPane + .splitPane {
+    border-left: 1px solid var(--border);
+}
+
+@media (max-width: 700px) {
+    .splitView {
+        flex-direction: column;
+    }
+
+    .splitPane + .splitPane {
+        padding-top: 12px;
+        border-left: none;
+        border-top: 1px solid var(--border);
+    }
+
+    .splitPane.empty {
+        display: none;
+    }
+}

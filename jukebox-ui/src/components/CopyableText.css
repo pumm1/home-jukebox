@@ -1,0 +1,12 @@
+.copyableText {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.copyableText code {
+    overflow-wrap: anywhere;
+    font-family: var(--mono);
+    font-size: 0.75rem;
+}

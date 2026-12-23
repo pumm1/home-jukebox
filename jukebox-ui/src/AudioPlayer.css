@@ -1,93 +1,97 @@
-.controlsContainer {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    gap: 8px;
-}
-
 .audioPlayer {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 160px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
     align-items: center;
-    gap: 16px;
-}
-
-.genericIcon {
-    width: 36px;
-    height: 36px;
-
-    background-color: transparent;
-    color: red;
-
-    mask-position: center;
-    mask-repeat: no-repeat;
-    mask-size: contain;
-
-    -webkit-mask-position: center;
-    -webkit-mask-repeat: no-repeat;
-    -webkit-mask-size: contain;
+    gap: 24px;
 }
 
 .playerTrack {
-    color: white;
-    font-weight: 500;
-}
-
-.playerArtist {
-    font-weight: 400;
-    font-size: 16px;
-}
-
-.ascii-meter {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 2px;
-    height: 32px;
-    overflow: hidden;
-    white-space: pre;
-    font-family: monospace;
-    font-size: 20px;
-    line-height: 1;
-    color: #ffffff;
-}
-
-.ascii-meter span {
-    display: inline-block;
-    width: 10px;
-    text-align: center;
-    flex: 0 0 10px;
-}
-
-.playerTrack,
-.playerArtist {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.playerTrack {
-    color: white;
-    font-weight: 500;
-}
-
-.playerArtist {
-    font-weight: 400;
-    font-size: 16px;
-}
-
-.playerControls {
     display: flex;
     align-items: center;
     gap: 12px;
     min-width: 0;
 }
 
-.trackInfo {
-    width: 300px;
+.playerTrackText {
+    min-width: 0;
 }
 
-.visualizerSlot {
-    width: 160px;
+.playerTitle,
+.playerArtist {
     overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.playerTitle {
+    color: var(--text-strong);
+    font-weight: 500;
+}
+
+.playerArtist {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}
+
+.playerControls,
+.playerVolume {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.playerVolume {
+    justify-content: flex-end;
+}
+
+.playerVolume .slider {
+    max-width: 120px;
+}
+
+.playerTime {
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.slider {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.levelMeter {
+    display: flex;
+    overflow: hidden;
+    color: var(--accent);
+    font-family: var(--mono);
+    line-height: 1;
+    white-space: pre;
+}
+
+.levelMeter span {
+    width: 8px;
+}
+
+@media (max-width: 1000px) {
+    .levelMeter {
+        display: none;
+    }
+}
+
+@media (max-width: 700px) {
+    .audioPlayer {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 8px 16px;
+    }
+
+    .playerControls {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    .playerVolume .slider {
+        width: 90px;
+    }
 }

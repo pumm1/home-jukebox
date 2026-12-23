@@ -1,0 +1,21 @@
+.detailList {
+    margin: 0 0 24px;
+}
+
+.detailList > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.detailList dt {
+    color: var(--text-muted);
+}
+
+.detailList dd {
+    margin: 0;
+    color: var(--text-strong);
+    text-align: right;
+}

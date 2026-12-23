@@ -1,89 +1,80 @@
-import { login, scan } from "./api/client"
-import './Navbar.css';
-import { useState } from "react";
+import { useState } from 'react'
+import { login, scan } from './api/client'
+import { Button } from './components/Button'
+import { SegmentedControl, type SegmentOption } from './components/SegmentedControl'
 
-export type PageModal = "tracks" | 'albums' | 'artists' | "settings"
+import './Navbar.css'
+
+export type PageModal = 'tracks' | 'albums' | 'artists' | 'settings'
+
+const libraryPages: SegmentOption<PageModal>[] = [
+    { value: 'tracks', label: 'Tracks' },
+    { value: 'albums', label: 'Albums' },
+    { value: 'artists', label: 'Artists' },
+]
+
+const adminPages: SegmentOption<PageModal>[] = [
+    ...libraryPages,
+    { value: 'settings', label: 'Settings' },
+]
 
 interface NavbarProps {
+    modal: PageModal
     setModal: (modal: PageModal) => void
+    isAdmin: boolean
     setIsAdmin: (isAdmin: boolean) => void
-    isAdmin: Boolean
 }
 
+const Navbar = ({ modal, setModal, isAdmin, setIsAdmin }: NavbarProps) => {
+    const [isScanning, setIsScanning] = useState(false)
 
-const Navbar = ({ isAdmin, setModal, setIsAdmin }: NavbarProps) => {
-    const [scanLoading, setScanLoading] = useState(false)
-    function logout() {
-        localStorage.removeItem("admin_token");
+    const handleLogout = () => {
+        localStorage.removeItem('admin_token')
         setIsAdmin(false)
     }
 
-    async function handleScan() {
-        setScanLoading(true)
+    const handleScan = async () => {
+        setIsScanning(true)
         try {
             await scan()
-            setScanLoading(false)
         } catch {
-            alert('Scan faild')
+            alert('Scan failed')
+        } finally {
+            setIsScanning(false)
         }
     }
 
-    async function handleLogin() {
-        const password = prompt("Admin password")
-
-        if (!password) {
-            return;
-        }
+    const handleLogin = async () => {
+        const password = prompt('Admin password')
+        if (!password) return
 
         try {
             await login(password)
-            setIsAdmin(true);
+            setIsAdmin(true)
         } catch {
-            alert("Invalid password")
+            alert('Invalid password')
         }
     }
 
     return (
-
         <nav className="navbar">
-            <div className="navbar-center">
-                <ul className="nav-links">
-                    <li>
-                        <button onClick={() => setModal("tracks")}>Tracks</button>
-                    </li>
-                    <li>
-                        <button onClick={() => setModal("albums")}>Albums</button>
-                    </li>
-                    <li>
-                        <button onClick={() => setModal("artists")}>Artists</button>
-                    </li>
-                    {isAdmin &&
-                        <li>
-                            <button onClick={() => setModal("settings")}>Settings</button>
-                        </li>
-                    }
-                </ul>
-            </div>
-
-            <div className="navbar-right">
-                {isAdmin && (
-                    <button disabled={scanLoading} onClick={() => handleScan()}>
-                        Scan
-                    </button>
-                )}
-
-                {!isAdmin ? (
-                    <button onClick={handleLogin}>Admin Login</button>
-                ) : (
-                    <button onClick={logout}>Log out</button>
-                )}
-
-                <a href="/account" className="user-icon">
-                    <i className="fas fa-user"></i>
-                </a>
+            <SegmentedControl
+                label="Pages"
+                options={isAdmin ? adminPages : libraryPages}
+                value={modal}
+                onChange={setModal}
+            />
+            <div className="navbarActions">
+                {isAdmin
+                    ? <>
+                        <Button disabled={isScanning} onClick={handleScan}>{isScanning ? 'Scanning…' : 'Scan'}</Button>
+                        <Button onClick={handleLogout}>Log out</Button>
+                    </>
+                    : <Button onClick={handleLogin}>Admin login</Button>
+                }
             </div>
         </nav>
     )
 }
 
-export default Navbar;
+export default Navbar

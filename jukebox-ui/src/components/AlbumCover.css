@@ -1,0 +1,23 @@
+.albumCover {
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: var(--radius-small);
+    background: var(--surface-raised);
+}
+
+.albumCover.small {
+    width: 48px;
+    height: 48px;
+}
+
+.albumCover.large {
+    width: 128px;
+    height: 128px;
+}
+
+.albumCover img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}

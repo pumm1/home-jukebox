@@ -1,0 +1,10 @@
+.saveIdField {
+    display: flex;
+    gap: 8px;
+}
+
+.saveIdError {
+    margin-top: 4px;
+    color: var(--accent);
+    font-size: 0.875rem;
+}

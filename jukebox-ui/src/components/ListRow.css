@@ -1,0 +1,57 @@
+.listRow {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 12px;
+    border-radius: var(--radius-small);
+}
+
+.listRow:hover {
+    background: var(--surface);
+}
+
+.listRow.selected {
+    background: var(--surface-hover);
+}
+
+.listRowText {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.listRowTitle,
+.listRowSubtitle {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.listRowTitle {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-strong);
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+}
+
+button.listRowTitle {
+    cursor: pointer;
+}
+
+/* Stretches the title's click area over the whole row */
+button.listRowTitle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+}
+
+.listRowSubtitle {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+}

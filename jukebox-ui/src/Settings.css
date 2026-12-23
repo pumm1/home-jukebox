@@ -1,16 +1,36 @@
-.settings {
-    height: 100%;
-    min-height: 0;
+.settingsHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.settingsHeader h2 {
+    margin: 0;
+}
+
+.artistSetting {
     display: flex;
     flex-direction: column;
+    gap: 12px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
 }
 
-.setting {
-    margin: 0 8px;
+.artistSettingActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
-.albumSettingRow {
+.albumSetting {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 12px;
+}
+
+.albumSettingFields {
+    flex: 1;
+    min-width: 0;
 }
