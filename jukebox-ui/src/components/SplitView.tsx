@@ -5,13 +5,13 @@ import './SplitView.css'
 interface SplitViewProps {
     main: React.ReactNode
     detail?: React.ReactNode
-    placeholder: string
+    placeholder?: string
 }
 
 export const SplitView = ({ main, detail, placeholder }: SplitViewProps) =>
     <div className="splitView">
         <section className="splitPane">{main}</section>
         <section className={detail ? 'splitPane' : 'splitPane empty'}>
-            {detail ?? <Message>{placeholder}</Message>}
+            {detail || (placeholder && <Message>{placeholder}</Message>)}
         </section>
     </div>

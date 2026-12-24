@@ -4,6 +4,7 @@ import type { AlbumRes, ArtistRes, TrackRes } from './api/client'
 import { AlbumCover } from './components/AlbumCover'
 import { IconButton, LinkButton } from './components/Button'
 import { DetailList } from './components/DetailList'
+import { ExternalLink } from './components/ExternalLink'
 import { ItemList } from './components/ItemList'
 import { ListRow } from './components/ListRow'
 import { SearchableList } from './components/SearchableList'
@@ -123,14 +124,6 @@ export const AlbumLibrary = ({ setTrack }: LibraryProps) => {
         />
     )
 }
-
-interface ExternalLinkProps {
-    href: string
-    children: React.ReactNode
-}
-
-const ExternalLink = ({ href, children }: ExternalLinkProps) =>
-    <a href={href} target="_blank" rel="noreferrer">{children}</a>
 
 interface ArtistDetailProps {
     artist: ArtistRes

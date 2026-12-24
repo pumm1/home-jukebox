@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react'
 
+interface Settled<Arg, T> {
+    arg?: Arg
+    data?: T
+    failed: boolean
+}
+
 interface Fetched<T> {
     data?: T
     failed: boolean
+    loading: boolean
 }
 
 /**
@@ -10,18 +17,18 @@ interface Fetched<T> {
  * `fetcher` must be a stable reference (e.g. a module-level function), or it refetches on every render.
  */
 export const useFetched = <Arg, T>(fetcher: (arg: Arg) => Promise<T>, arg: Arg): Fetched<T> => {
-    const [state, setState] = useState<Fetched<T>>({ failed: false })
+    const [settled, setSettled] = useState<Settled<Arg, T>>({ failed: false })
 
     useEffect(() => {
         let outdated = false
 
         fetcher(arg)
             .then(data => {
-                if (!outdated) setState({ data, failed: false })
+                if (!outdated) setSettled({ arg, data, failed: false })
             })
             .catch(error => {
                 console.error('Loading failed', error)
-                if (!outdated) setState({ failed: true })
+                if (!outdated) setSettled({ arg, failed: true })
             })
 
         return () => {
@@ -29,5 +36,5 @@ export const useFetched = <Arg, T>(fetcher: (arg: Arg) => Promise<T>, arg: Arg):
         }
     }, [fetcher, arg])
 
-    return state
+    return { data: settled.data, failed: settled.failed, loading: settled.arg !== arg }
 }

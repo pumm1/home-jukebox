@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { IconButton } from './Button'
+import { ExternalLink } from './ExternalLink'
 
 import './CopyableText.css'
 
@@ -7,9 +8,10 @@ const COPIED_FEEDBACK_MS = 2500
 
 interface CopyableTextProps {
     text: string
+    href?: string
 }
 
-export const CopyableText = ({ text }: CopyableTextProps) => {
+export const CopyableText = ({ text, href }: CopyableTextProps) => {
     const [isCopied, setIsCopied] = useState(false)
 
     const copy = async () => {
@@ -25,7 +27,7 @@ export const CopyableText = ({ text }: CopyableTextProps) => {
 
     return (
         <span className="copyableText">
-            <code>{text}</code>
+            <code>{href ? <ExternalLink href={href}>{text}</ExternalLink> : text}</code>
             <IconButton icon={isCopied ? 'copied' : 'copy'} label={isCopied ? 'Copied' : 'Copy'} onClick={copy} />
         </span>
     )

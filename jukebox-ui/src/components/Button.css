@@ -45,6 +45,10 @@
     color: var(--accent);
 }
 
+.iconButton[aria-pressed='true'] {
+    color: var(--accent);
+}
+
 .linkButton {
     padding: 0;
     text-align: left;

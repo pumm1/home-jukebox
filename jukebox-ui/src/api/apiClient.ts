@@ -1,27 +1,50 @@
 const API_URL = "https://musicbrainz.org/ws/2"
 
-const USER_AGENT = "JukeBox/1.0.0 (https://github.com/pumm1/home-jukebox)";
-
 export interface ReleaseListing {
     id: string
     title: string
     'first-release-date': string,
 }
 
+export interface ArtistListing {
+    id: string
+    name: string
+    country?: string
+    disambiguation?: string
+}
+
 interface ReleaseGroups {
     "release-groups": ReleaseListing[]
 }
 
-export async function listArtistReleases(mbid: string): Promise<ReleaseListing[]> {
-    const response = await fetch(`${API_URL}/release-group/?artist=${mbid}&fmt=json`, {
-        headers: { "User-Agent": USER_AGENT, "Accept": "application/json", },
-    });
+interface ArtistSearchResult {
+    artists: ArtistListing[]
+}
 
-    if (!response.ok) { 
-        throw new Error(`MusicBrainz API error: ${response.status} ${response.statusText}`,)
+const fetchMusicBrainz = async <T>(path: string, params: Record<string, string>): Promise<T> => {
+    const query = new URLSearchParams({ ...params, fmt: "json" })
+    // Custom headers such as User-Agent would trigger a CORS preflight, which MusicBrainz rejects
+    const response = await fetch(`${API_URL}/${path}?${query}`)
+
+    if (!response.ok) {
+        throw new Error(`MusicBrainz API error: ${response.status} ${response.statusText}`)
     }
 
-    const res =  await response.json() as ReleaseGroups
+    return await response.json() as T
+}
 
-    return res["release-groups"]
+export const artistPageUrl = (mbid: string): string =>
+    `https://musicbrainz.org/artist/${encodeURIComponent(mbid)}`
+
+export const listArtistReleases = async (mbid: string): Promise<ReleaseListing[]> => {
+    const result = await fetchMusicBrainz<ReleaseGroups>("release-group/", { artist: mbid })
+
+    return result["release-groups"]
+}
+
+export const searchMusicBrainzArtists = async (name: string): Promise<ArtistListing[]> => {
+    // dismax treats the query as plain text, so names like "AC/DC" aren't parsed as search syntax
+    const result = await fetchMusicBrainz<ArtistSearchResult>("artist/", { query: name, dismax: "true" })
+
+    return result.artists
 }

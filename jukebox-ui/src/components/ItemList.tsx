@@ -6,12 +6,19 @@ import './ItemList.css'
 interface ItemListProps<T> {
     items?: T[]
     failed?: boolean
+    failedMessage?: string
     emptyMessage: string
     renderItem: (item: T) => React.ReactNode
 }
 
-export const ItemList = <T extends { id: number | string }>({ items, failed, emptyMessage, renderItem }: ItemListProps<T>) => {
-    if (failed) return <Message>Couldn't load this. Check that the server is running.</Message>
+export const ItemList = <T extends { id: number | string }>({
+    items,
+    failed,
+    failedMessage = "Couldn't load this. Check that the server is running.",
+    emptyMessage,
+    renderItem,
+}: ItemListProps<T>) => {
+    if (failed) return <Message>{failedMessage}</Message>
     if (!items) return null
     if (items.length === 0) return <Message>{emptyMessage}</Message>
 

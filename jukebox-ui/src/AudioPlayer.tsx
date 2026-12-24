@@ -2,12 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { streamPathById, type TrackRes } from './api/client'
 import { AlbumCover } from './components/AlbumCover'
 import { IconButton } from './components/Button'
-import { useAudioLevels } from './hooks/useAudioLevels'
 
 import './AudioPlayer.css'
 
 const TRACK_CHANGE_DELAY_MS = 750
-const LEVEL_BARS = ' ▁▂▃▄▅▆▇█'
 
 const formatSeconds = (totalSeconds: number): string => {
     const minutes = Math.floor(totalSeconds / 60)
@@ -34,15 +32,6 @@ const Slider = ({ label, onChange, ...props }: SliderProps) =>
         {...props}
     />
 
-interface LevelMeterProps {
-    levels: number[]
-}
-
-const LevelMeter = ({ levels }: LevelMeterProps) =>
-    <div className="levelMeter" aria-hidden>
-        {levels.map((level, band) => <span key={band}>{LEVEL_BARS[level]}</span>)}
-    </div>
-
 interface AudioPlayerProps {
     track?: TrackRes
     coverReleaseId?: string | null
@@ -50,21 +39,20 @@ interface AudioPlayerProps {
 
 export const AudioPlayer = ({ track, coverReleaseId }: AudioPlayerProps) => {
     const audioRef = useRef<HTMLAudioElement>(null)
-    const { levels, startAnalysis } = useAudioLevels(audioRef)
 
     const [playing, setPlaying] = useState(false)
     const [duration, setDuration] = useState(0)
     const [currentTime, setCurrentTime] = useState(0)
     const [volume, setVolume] = useState(0.5)
+    const [muted, setMuted] = useState(false)
 
     const play = useCallback(async () => {
         try {
-            await startAnalysis()
             await audioRef.current?.play()
         } catch (error) {
             console.error('Playback failed:', error)
         }
-    }, [startAnalysis])
+    }, [])
 
     const togglePlay = () => {
         if (playing) {
@@ -80,8 +68,12 @@ export const AudioPlayer = ({ track, coverReleaseId }: AudioPlayerProps) => {
 
     const changeVolume = (value: number) => {
         setVolume(value)
-        if (audioRef.current) audioRef.current.volume = value
+        setMuted(false)
     }
+
+    useEffect(() => {
+        if (audioRef.current) audioRef.current.volume = volume
+    }, [volume])
 
     useEffect(() => {
         if (!track) return
@@ -94,10 +86,9 @@ export const AudioPlayer = ({ track, coverReleaseId }: AudioPlayerProps) => {
 
     return (
         <div className="audioPlayer">
-            {/* Without crossOrigin the level meter's audio context silences the stream */}
             <audio
                 ref={audioRef}
-                crossOrigin="anonymous"
+                muted={muted}
                 src={track && streamPathById(track.id)}
                 onLoadedMetadata={e => setDuration(e.currentTarget.duration)}
                 onTimeUpdate={e => setCurrentTime(e.currentTarget.currentTime)}
@@ -108,11 +99,15 @@ export const AudioPlayer = ({ track, coverReleaseId }: AudioPlayerProps) => {
             />
 
             <div className="playerTrack">
-                <AlbumCover releaseId={coverReleaseId} />
-                <div className="playerTrackText">
-                    <div className="playerTitle">{track?.title ?? 'Nothing playing'}</div>
-                    <div className="playerArtist">{track?.artist_name}</div>
-                </div>
+                {track && (
+                    <>
+                        <AlbumCover releaseId={coverReleaseId} />
+                        <div className="playerTrackText">
+                            <div className="playerTitle">{track.title}</div>
+                            <div className="playerArtist">{track.artist_name}</div>
+                        </div>
+                    </>
+                )}
             </div>
 
             <div className="playerControls">
@@ -129,9 +124,13 @@ export const AudioPlayer = ({ track, coverReleaseId }: AudioPlayerProps) => {
             </div>
 
             <div className="playerVolume">
-                <LevelMeter levels={levels} />
-                <IconButton icon="mute" label="Mute" />
-                <Slider label="Volume" value={volume} max={1} step={0.01} onChange={changeVolume} />
+                <IconButton
+                    icon={muted ? 'muted' : 'mute'}
+                    label="Mute"
+                    aria-pressed={muted}
+                    onClick={() => setMuted(!muted)}
+                />
+                <Slider label="Volume" value={muted ? 0 : volume} max={1} step={0.01} onChange={changeVolume} />
             </div>
         </div>
     )

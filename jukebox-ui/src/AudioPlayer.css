@@ -10,6 +10,7 @@
     align-items: center;
     gap: 12px;
     min-width: 0;
+    min-height: 48px;
 }
 
 .playerTrackText {
@@ -59,25 +60,6 @@
     min-width: 0;
     accent-color: var(--accent);
     cursor: pointer;
-}
-
-.levelMeter {
-    display: flex;
-    overflow: hidden;
-    color: var(--accent);
-    font-family: var(--mono);
-    line-height: 1;
-    white-space: pre;
-}
-
-.levelMeter span {
-    width: 8px;
-}
-
-@media (max-width: 1000px) {
-    .levelMeter {
-        display: none;
-    }
 }
 
 @media (max-width: 700px) {
