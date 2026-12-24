@@ -73,6 +73,18 @@ export async function scan() {
   console.log(`Scan done`)
 }
 
+export const getNetworkHost = async (): Promise<string> => {
+  const response = await fetch(`${API_URL}/network-host`)
+
+  if (!response.ok) {
+    throw new Error(`Network host failed: ${response.status}`)
+  }
+
+  const { host } = await response.json() as { host: string }
+
+  return host
+}
+
 export interface TrackRes {
   id: number
   title: string

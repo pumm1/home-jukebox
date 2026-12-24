@@ -1,0 +1,32 @@
+import { QRCodeSVG } from 'qrcode.react'
+import { getNetworkHost } from './api/client'
+import { Message } from './components/Message'
+import { useFetched } from './hooks/useFetched'
+
+import './Home.css'
+
+// On another device "localhost" would point to that device itself, so the backend provides the real address
+const getShareUrl = async (): Promise<string> => {
+    const { hostname, origin, port } = window.location
+    const isLocalOnly = hostname === 'localhost' || hostname === '127.0.0.1'
+
+    return isLocalOnly ? `http://${await getNetworkHost()}:${port}` : origin
+}
+
+export const Home = () => {
+    const { data: url, failed } = useFetched(getShareUrl, undefined)
+
+    return (
+        <section className="home">
+            <h2>Listen on your phone</h2>
+            <p>Connect to the same Wi-Fi and scan the code.</p>
+            {failed && <Message>Couldn't find this computer's network address. Check that the server is running.</Message>}
+            {url && (
+                <>
+                    <QRCodeSVG className="qrCode" value={url} size={240} marginSize={4} title={`QR code for ${url}`} />
+                    <a href={url}>{url}</a>
+                </>
+            )}
+        </section>
+    )
+}

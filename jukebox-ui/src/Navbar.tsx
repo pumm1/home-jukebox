@@ -5,9 +5,10 @@ import { SegmentedControl, type SegmentOption } from './components/SegmentedCont
 
 import './Navbar.css'
 
-export type PageModal = 'tracks' | 'albums' | 'artists' | 'settings'
+export type PageModal = 'home' | 'tracks' | 'albums' | 'artists' | 'settings'
 
 const libraryPages: SegmentOption<PageModal>[] = [
+    { value: 'home', label: 'Home' },
     { value: 'tracks', label: 'Tracks' },
     { value: 'albums', label: 'Albums' },
     { value: 'artists', label: 'Artists' },

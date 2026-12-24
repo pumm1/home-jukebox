@@ -8,6 +8,7 @@ from fastapi.routing import APIRoute
 
 PUBLIC_PATHS = {
     "/token",
+    "/network-host",
     "/search-tracks",
     "/artists",
     "/albums",

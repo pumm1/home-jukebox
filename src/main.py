@@ -9,6 +9,7 @@ from typing import Annotated
 from starlette.responses import StreamingResponse, FileResponse, JSONResponse, Response
 import os
 import secrets
+import socket
 import threading
 
 from pydantic import BaseModel
@@ -155,6 +156,17 @@ async def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
         "access_token": token,
         "token_type": "bearer"
     }
+
+@app.get("/network-host")
+def network_host():
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp_socket:
+            # Connecting a UDP socket sends nothing; it only picks the network interface in use.
+            # 192.0.2.1 is reserved for documentation, so it never belongs to a real device
+            udp_socket.connect(("192.0.2.1", 1))
+            return {"host": udp_socket.getsockname()[0]}
+    except OSError:
+        raise HTTPException(status_code=503, detail="Not connected to a network")
 
 @app.post("/scan", dependencies=ADMIN_ONLY)
 def scan():
