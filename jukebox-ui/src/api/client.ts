@@ -7,7 +7,9 @@ export const streamPath = (file: string): string =>
 export const streamPathById = (trackId: number): string =>
   `${API_URL}/stream/track/${trackId}`
 
-export const apiFetch = async (
+export const ADMIN_LOGIN_EXPIRED = "admin-login-expired"
+
+const adminFetch = async (
   path: string,
   options: RequestInit = {},
 ) => {
@@ -23,6 +25,11 @@ export const apiFetch = async (
     ...options,
     headers,
   });
+
+  // The backend forgets its tokens when it restarts
+  if (response.status === 401) {
+    window.dispatchEvent(new Event(ADMIN_LOGIN_EXPIRED))
+  }
 
   if (!response.ok) {
     throw new Error(
@@ -59,13 +66,9 @@ export const login = async (password: string) => {
 }
 
 export async function scan() {
-  const response = await fetch(`${API_URL}/scan`, {
+  await adminFetch(`/scan`, {
     method: "POST",
   });
-
-  if (!response.ok) {
-    throw new Error("Scan failed");
-  }
 
   console.log(`Scan done`)
 }
@@ -176,13 +179,9 @@ export const listArtists = async (has_mbid?: boolean): Promise<ArtistRes[]> => {
     params.set("has_mbid", String(has_mbid));
   }
 
-  const response = await fetch(
-    `${API_URL}/list-artists?${params.toString()}`
+  const response = await adminFetch(
+    `/list-artists?${params.toString()}`
   );
-
-  if (!response.ok) {
-    throw new Error(`Search failed: ${response.status}`);
-  }
 
   return await response.json() as ArtistRes[];
 }
@@ -191,8 +190,8 @@ export const updateArtistMBID = async (
   artist_id: number,
   mbid: string
 ) => {
-  const response = await fetch(
-    `${API_URL}/update-artist-mbid/${artist_id}`,
+  await adminFetch(
+    `/update-artist-mbid/${artist_id}`,
     {
       method: "PUT",
       headers: {
@@ -204,10 +203,6 @@ export const updateArtistMBID = async (
     }
   );
 
-  if (!response.ok) {
-    throw new Error(`Update failed: ${response.status}`);
-  }
-
   console.log("Artist MBID updated");
 }
 
@@ -215,8 +210,8 @@ export const updateAlbumReleaseId = async (
   album_id: number,
   release_id: string
 ) => {
-  const response = await fetch(
-    `${API_URL}/set-album-release-id/${album_id}`,
+  await adminFetch(
+    `/set-album-release-id/${album_id}`,
     {
       method: "POST",
       headers: {
@@ -227,10 +222,6 @@ export const updateAlbumReleaseId = async (
       }),
     }
   );
-
-  if (!response.ok) {
-    throw new Error(`Update failed: ${response.status}`);
-  }
 
   console.log("Artist MBID updated");
 }

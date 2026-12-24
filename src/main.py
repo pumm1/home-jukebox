@@ -13,11 +13,10 @@ import secrets
 from pydantic import BaseModel
 
 from audio_dao import AudioDB
+from file_helper import find_file_in_dirs
 from file_manager import scan_files, search_tracks, track_path_by_id, get_track_by_id, search_artists, update_artist, \
     set_album_release_id_and_fetch_data, fetch_album_image_by_release_id, search_albums, list_album_tracks, \
     get_album_by_id
-
-MEDIA_DIR = "./Music"
 
 CONFIG_FILE_NAME = "config.json"
 CONFIG_DB_NAME = 'db_name'
@@ -35,11 +34,7 @@ def read_config() -> dict:
     try:
         with open(filename, mode='r') as f:
             res = json.loads(f.read())
-            #print(f'>> DEBUG SECRETS CONTENTS:')
-            secrets = dict(res)
-            for key in secrets:
-                print(f'{key}: {secrets[key]}')
-            return secrets
+            return dict(res)
     except FileNotFoundError:
         print(f'!! Secrets not found !!')
         return {}
@@ -75,6 +70,17 @@ app.add_middleware(
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
 
 active_tokens: set[str] = set()
+
+def require_admin(token: Annotated[str, Depends(oauth2_scheme)]):
+    if token not in active_tokens:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Admin login required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+ADMIN_ONLY = [Depends(require_admin)]
+
 """
 # == MusicBrainz API == #
 # artist info as json (mbid)
@@ -127,9 +133,6 @@ TODO:
 @app.post("/token")
 async def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
     print("LOGIN ATTEMPT...")
-    expected = config_json.get("internal_pw")
-    payload = form_data.password
-    print(f"Expected .... {expected} ... payload: {payload}")
     admin_access_passes: bool = config_json.get("internal_pw") == form_data.password
     if not admin_access_passes:
         raise HTTPException(status_code=400, detail="Invalid password")
@@ -141,7 +144,7 @@ async def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
         "token_type": "bearer"
     }
 
-@app.post("/scan")
+@app.post("/scan", dependencies=ADMIN_ONLY)
 async def scan():
     source_dirs = config_json[CONFIG_SOURCES]
 
@@ -165,7 +168,7 @@ async def search_tracks(
 async def search(query: str | None):
     return search_tracks(audio_db, query)
 
-@app.get('/list-artists')
+@app.get('/list-artists', dependencies=ADMIN_ONLY)
 async def list_artists_for_settings(has_mbid: bool | None = None):
     return search_artists(audio_db, has_mbid=has_mbid, query='')
 
@@ -175,7 +178,7 @@ class UpdateArtistMBID(BaseModel):
 class SetAlbumReleaseId(BaseModel):
     release_id: str
 
-@app.put("/update-artist-mbid/{artist_id}")
+@app.put("/update-artist-mbid/{artist_id}", dependencies=ADMIN_ONLY)
 async def update_artist_mbid(
     artist_id: int,
     data: UpdateArtistMBID,
@@ -184,7 +187,7 @@ async def update_artist_mbid(
 
     return {"status": "ok"}
 
-@app.post("/set-album-release-id/{album_id}")
+@app.post("/set-album-release-id/{album_id}", dependencies=ADMIN_ONLY)
 async def set_album_release_id(
         album_id: int,
         data: SetAlbumReleaseId
@@ -232,15 +235,12 @@ async def get_album(album_id: int):
 async def album_trakcs(album_id: int):
     return list_album_tracks(audio_db, album_id)
 
-@app.get("/stream/track/{track_id}")
-async def stream_track(track_id: int, request: Request):
-    file_path = track_path_by_id(audio_db, track_id)
+def stream_file(requested_path: str, request: Request):
+    file_path = find_file_in_dirs(config_json.get(CONFIG_SOURCES, []), requested_path)
 
     if file_path is None:
-        raise HTTPException(
-            status_code=404,
-            detail="Track not found",
-        )
+        raise HTTPException(status_code=404, detail="File not found")
+
     range_header = request.headers.get("range")
 
     if not range_header:
@@ -302,71 +302,19 @@ async def stream_track(track_id: int, request: Request):
     )
 
 
-@app.get("/stream/{path:path}")
-async def stream_test(path: str, request: Request):
-    file_path = os.path.join(MEDIA_DIR, path)
-    print(f".. looking for file: {file_path}")
+@app.get("/stream/track/{track_id}")
+async def stream_track(track_id: int, request: Request):
+    track_path = track_path_by_id(audio_db, track_id)
 
-    if not os.path.isfile(file_path):
-        return {"error": "Not found"}, 404
-
-    file_size = os.path.getsize(file_path)
-
-    range_header = request.headers.get("range")
-
-    # No Range header -> return the whole file
-    if not range_header:
-        return FileResponse(
-            file_path,
-            media_type="audio/mp3",
-            headers={
-                "Accept-Ranges": "bytes",
-            },
+    if track_path is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Track not found",
         )
 
-    # Example: Range: bytes=1000-2000
-    try:
-        range_value = range_header.replace("bytes=", "")
-        start_str, end_str = range_value.split("-", 1)
+    return stream_file(os.path.abspath(track_path), request)
 
-        start = int(start_str) if start_str else 0
-        end = int(end_str) if end_str else file_size - 1
 
-    except (ValueError, IndexError):
-        return {"error": "Invalid range"}
-
-    start = max(0, start)
-    end = min(end, file_size - 1)
-
-    if start > end or start >= file_size:
-        return {"error": "Invalid range"}
-
-    content_length = end - start + 1
-
-    def iter_file():
-        with open(file_path, "rb") as file:
-            file.seek(start)
-
-            remaining = content_length
-
-            while remaining > 0:
-                chunk = file.read(min(8192, remaining))
-
-                if not chunk:
-                    break
-
-                remaining -= len(chunk)
-                yield chunk
-
-    headers = {
-        "Content-Range": f"bytes {start}-{end}/{file_size}",
-        "Accept-Ranges": "bytes",
-        "Content-Length": str(content_length),
-    }
-
-    return StreamingResponse(
-        iter_file(),
-        status_code=206,
-        media_type="audio/mp3",
-        headers=headers,
-    )
+@app.get("/stream/{path:path}")
+async def stream_by_path(path: str, request: Request):
+    return stream_file(path, request)

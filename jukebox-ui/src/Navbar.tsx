@@ -22,16 +22,12 @@ interface NavbarProps {
     modal: PageModal
     setModal: (modal: PageModal) => void
     isAdmin: boolean
-    setIsAdmin: (isAdmin: boolean) => void
+    onLogin: () => void
+    onLogout: () => void
 }
 
-const Navbar = ({ modal, setModal, isAdmin, setIsAdmin }: NavbarProps) => {
+const Navbar = ({ modal, setModal, isAdmin, onLogin, onLogout }: NavbarProps) => {
     const [isScanning, setIsScanning] = useState(false)
-
-    const handleLogout = () => {
-        localStorage.removeItem('admin_token')
-        setIsAdmin(false)
-    }
 
     const handleScan = async () => {
         setIsScanning(true)
@@ -50,7 +46,7 @@ const Navbar = ({ modal, setModal, isAdmin, setIsAdmin }: NavbarProps) => {
 
         try {
             await login(password)
-            setIsAdmin(true)
+            onLogin()
         } catch {
             alert('Invalid password')
         }
@@ -68,7 +64,7 @@ const Navbar = ({ modal, setModal, isAdmin, setIsAdmin }: NavbarProps) => {
                 {isAdmin
                     ? <>
                         <Button disabled={isScanning} onClick={handleScan}>{isScanning ? 'Scanning…' : 'Scan'}</Button>
-                        <Button onClick={handleLogout}>Log out</Button>
+                        <Button onClick={onLogout}>Log out</Button>
                     </>
                     : <Button onClick={handleLogin}>Admin login</Button>
                 }

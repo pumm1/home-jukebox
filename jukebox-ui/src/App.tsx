@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { ADMIN_LOGIN_EXPIRED } from './api/client'
 import { AlbumLibrary, ArtistLibrary, TrackLibrary } from './Library'
 import Navbar, { type PageModal } from './Navbar'
 import PlayerBarFooter from './PlayerBarFooter'
@@ -11,9 +12,20 @@ const App = () => {
     const [pageModal, setPageModal] = useState<PageModal>('tracks')
     const [trackId, setTrackId] = useState<number>()
 
+    const logout = () => {
+        localStorage.removeItem('admin_token')
+        setIsAdmin(false)
+        setPageModal(page => page === 'settings' ? 'tracks' : page)
+    }
+
+    useEffect(() => {
+        window.addEventListener(ADMIN_LOGIN_EXPIRED, logout)
+        return () => window.removeEventListener(ADMIN_LOGIN_EXPIRED, logout)
+    }, [])
+
     return (
         <div className="app">
-            <Navbar modal={pageModal} setModal={setPageModal} isAdmin={isAdmin} setIsAdmin={setIsAdmin} />
+            <Navbar modal={pageModal} setModal={setPageModal} isAdmin={isAdmin} onLogin={() => setIsAdmin(true)} onLogout={logout} />
 
             <main className="pageContents">
                 {pageModal === 'tracks' && <TrackLibrary setTrack={setTrackId} />}
