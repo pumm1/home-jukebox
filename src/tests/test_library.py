@@ -126,6 +126,51 @@ class MetadataTest(LibraryTestCase):
         self.assertIsNone(self.db.album_img_by_release_id("release")["data"])
 
 
+class QueueTest(LibraryTestCase):
+    def setUp(self):
+        super().setUp()
+        for name in ("First.mp3", "Second.mp3"):
+            (self.album_dir / name).touch()
+        self.scan()
+        self.track_ids = {track["title"]: track["id"] for track in file_manager.search_tracks(self.db, "")}
+
+    def queue_titles(self):
+        return [item["track"]["title"] for item in file_manager.list_queue(self.db)]
+
+    def test_keeps_adding_order_and_allows_duplicates(self):
+        for title in ("Second", "First", "Second"):
+            self.db.add_to_queue(self.track_ids[title])
+
+        self.assertEqual(self.queue_titles(), ["Second", "First", "Second"])
+
+    def test_positions_keep_growing_after_clearing(self):
+        self.db.add_to_queue(self.track_ids["First"])
+        old_position = file_manager.list_queue(self.db)[0]["position"]
+
+        self.db.clear_queue()
+        self.db.add_to_queue(self.track_ids["First"])
+
+        self.assertGreater(file_manager.list_queue(self.db)[0]["position"], old_position)
+
+    def test_removes_only_the_given_item(self):
+        for _ in range(2):
+            self.db.add_to_queue(self.track_ids["First"])
+        first, second = file_manager.list_queue(self.db)
+
+        self.db.remove_from_queue(first["id"])
+
+        self.assertEqual(file_manager.list_queue(self.db), [second])
+
+    def test_scan_drops_deleted_track_from_queue(self):
+        for title in ("First", "Second"):
+            self.db.add_to_queue(self.track_ids[title])
+
+        (self.album_dir / "First.mp3").unlink()
+        self.scan()
+
+        self.assertEqual(self.queue_titles(), ["Second"])
+
+
 class FindFileInDirsTest(LibraryTestCase):
     def test_only_finds_files_inside_allowed_dirs(self):
         song = self.album_dir / "Song.mp3"

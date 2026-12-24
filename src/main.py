@@ -19,7 +19,7 @@ from audio_dao import AudioDB
 from file_helper import find_file_in_dirs
 from file_manager import scan_files, search_tracks, track_path_by_id, get_track_by_id, search_artists, update_artist, \
     set_album_release_id_and_fetch_data, fetch_album_image_by_release_id, search_albums, list_album_tracks, \
-    get_album_by_id
+    get_album_by_id, list_queue
 
 CONFIG_FILE_NAME = "config.json"
 CONFIG_DB_NAME = 'db_name'
@@ -66,7 +66,7 @@ app.add_middleware(
         r"|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+"
         r"):5173"
     ),
-    allow_methods=["GET", "POST", "PUT"],
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
     allow_headers=["*"],
 )
 
@@ -254,6 +254,34 @@ def track_by_id(track_id: int):
             detail="Track not found",
         )
     return track_opt
+
+class AddToQueue(BaseModel):
+    track_id: int
+
+@app.get("/queue")
+def get_queue():
+    return list_queue(audio_db)
+
+@app.post("/queue")
+def add_to_queue(data: AddToQueue):
+    if audio_db.track_by_id(data.track_id) is None:
+        raise HTTPException(status_code=404, detail="Track not found")
+
+    audio_db.add_to_queue(data.track_id)
+
+    return {"status": "ok"}
+
+@app.delete("/queue/{queue_item_id}", dependencies=ADMIN_ONLY)
+def remove_from_queue(queue_item_id: int):
+    audio_db.remove_from_queue(queue_item_id)
+
+    return {"status": "ok"}
+
+@app.delete("/queue", dependencies=ADMIN_ONLY)
+def clear_queue():
+    audio_db.clear_queue()
+
+    return {"status": "ok"}
 
 @app.get('/album/{album_id}')
 def get_album(album_id: int):

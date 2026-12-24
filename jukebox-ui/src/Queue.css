@@ -1,0 +1,35 @@
+.queue {
+    flex: 1;
+    min-width: 0;
+}
+
+@media (max-width: 700px) {
+    .queue {
+        flex: none;
+    }
+}
+
+.queueHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+    padding: 0 12px;
+}
+
+.queueHeader h2 {
+    margin: 0;
+}
+
+.queueNumber {
+    flex-shrink: 0;
+    min-width: 2ch;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+.queueNumber.playing,
+.nowPlaying {
+    color: var(--accent);
+}

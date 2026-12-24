@@ -26,20 +26,29 @@ def track_path_by_id(audio_db: AudioDB, track_id: int):
 
     return path
 
+def track_json(row) -> dict:
+    return TrackRes(
+        id=row["track_id"],
+        title=row["track_title"],
+        artist_id=row["artist_id"],
+        artist_name=row["artist_name"],
+        album_id=row["album_id"],
+        album_name=row["album_name"],
+    ).as_json()
+
+def list_queue(audio_db: AudioDB) -> list[dict]:
+    return [
+        {"id": row["queue_item_id"], "position": row["position"], "track": track_json(row)}
+        for row in audio_db.queue_items()
+    ]
+
 def search_tracks(audio_db: AudioDB, query: str | None):
     if query is None:
         query = ''
     rows = audio_db.search_tracks(query)
 
     return [
-        TrackRes(
-            id=row["track_id"],
-            title=row["track_title"],
-            artist_id=row["artist_id"],
-            artist_name=row["artist_name"],
-            album_id=row["album_id"],
-            album_name=row["album_name"],
-        ).as_json()
+        track_json(row)
         for row in rows
     ]
 
@@ -122,14 +131,7 @@ def list_album_tracks(audio_db: AudioDB, album_id: int):
     rows = audio_db.album_tracks(album_id)
 
     return [
-        TrackRes(
-            id=row["track_id"],
-            title=row["track_title"],
-            artist_id=row["artist_id"],
-            artist_name=row["artist_name"],
-            album_id=row["album_id"],
-            album_name=row["album_name"],
-        ).as_json()
+        track_json(row)
         for row in rows
     ]
 
@@ -143,16 +145,7 @@ def get_track_by_id(audio_db: AudioDB, track_id: int):
     row = audio_db.track_by_id(track_id)
 
     if row is not None:
-        track = TrackRes(
-            id=row["track_id"],
-            title=row["track_title"],
-            artist_id=row["artist_id"],
-            artist_name=row["artist_name"],
-            album_id=row["album_id"],
-            album_name=row["album_name"],
-        )
-
-        return track.as_json()
+        return track_json(row)
     return None
 
 

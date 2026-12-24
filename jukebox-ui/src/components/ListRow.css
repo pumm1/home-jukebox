@@ -55,3 +55,17 @@ button.listRowTitle::after {
     color: var(--text-muted);
     font-size: 0.875rem;
 }
+
+/* Positioned so its buttons stay above the title's stretched click area */
+.listRowTrailing {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+@media (max-width: 700px) {
+    .listRowTrailing {
+        max-width: 55%;
+    }
+}

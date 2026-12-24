@@ -2,15 +2,37 @@
     flex: 1;
     min-height: 0;
     display: flex;
+    align-items: flex-start;
+    gap: 32px;
+    padding: 0 16px;
+    overflow-y: auto;
+}
+
+.share {
+    position: sticky;
+    top: 0;
+    flex: 0 0 220px;
+    display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 24px 16px;
-    overflow-y: auto;
+    font-size: 0.875rem;
     text-align: center;
 }
 
 .qrCode {
     flex-shrink: 0;
-    margin: 24px 0 12px;
+    margin: 12px 0 8px;
     border-radius: var(--radius-small);
+}
+
+@media (max-width: 700px) {
+    .home {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .share {
+        position: static;
+        flex-basis: auto;
+    }
 }

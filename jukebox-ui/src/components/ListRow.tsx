@@ -19,5 +19,5 @@ export const ListRow = ({ title, subtitle, leading, trailing, selected, onClick 
             }
             {subtitle && <span className="listRowSubtitle">{subtitle}</span>}
         </div>
-        {trailing}
+        {trailing && <div className="listRowTrailing">{trailing}</div>}
     </div>

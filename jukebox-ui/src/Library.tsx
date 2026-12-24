@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { albumTracks, getAlbum, searchAlbums, searchArtists, searchTracks } from './api/client'
+import { addToQueue, albumTracks, getAlbum, searchAlbums, searchArtists, searchTracks } from './api/client'
 import type { AlbumRes, ArtistRes, TrackRes } from './api/client'
 import { AlbumCover } from './components/AlbumCover'
 import { IconButton, LinkButton } from './components/Button'
@@ -14,7 +14,39 @@ import { useFetched } from './hooks/useFetched'
 import './Library.css'
 
 interface LibraryProps {
-    setTrack: (id: number) => void
+    onPlay: (track: TrackRes) => void
+    onQueued: () => void
+}
+
+const ADDED_FEEDBACK_MS = 1500
+
+interface AddToQueueButtonProps {
+    track: TrackRes
+    onQueued: () => void
+}
+
+const AddToQueueButton = ({ track, onQueued }: AddToQueueButtonProps) => {
+    const [isAdded, setIsAdded] = useState(false)
+
+    const add = async () => {
+        try {
+            await addToQueue(track.id)
+            setIsAdded(true)
+            setTimeout(() => setIsAdded(false), ADDED_FEEDBACK_MS)
+            onQueued()
+        } catch (error) {
+            console.error('Adding to the queue failed', error)
+            alert("Couldn't add the track to the queue")
+        }
+    }
+
+    return (
+        <IconButton
+            icon={isAdded ? 'check' : 'queueAdd'}
+            label={isAdded ? 'Added to the queue' : `Add ${track.title} to the queue`}
+            onClick={add}
+        />
+    )
 }
 
 interface TrackRowProps extends LibraryProps {
@@ -22,8 +54,8 @@ interface TrackRowProps extends LibraryProps {
     onSelectAlbum?: (id: number) => void
 }
 
-const TrackRow = ({ track, setTrack, onSelectAlbum }: TrackRowProps) => {
-    const { id, title, artist_name, album_id, album_name } = track
+const TrackRow = ({ track, onPlay, onQueued, onSelectAlbum }: TrackRowProps) => {
+    const { title, artist_name, album_id, album_name } = track
 
     return (
         <ListRow
@@ -36,7 +68,12 @@ const TrackRow = ({ track, setTrack, onSelectAlbum }: TrackRowProps) => {
                     )}
                 </>
             }
-            trailing={<IconButton icon="play" label={`Play ${title}`} onClick={() => setTrack(id)} />}
+            trailing={
+                <>
+                    <AddToQueueButton track={track} onQueued={onQueued} />
+                    <IconButton icon="play" label={`Play ${title}`} onClick={() => onPlay(track)} />
+                </>
+            }
         />
     )
 }
@@ -55,7 +92,7 @@ interface AlbumDetailProps extends LibraryProps {
     albumId: number
 }
 
-const AlbumDetail = ({ albumId, setTrack }: AlbumDetailProps) => {
+const AlbumDetail = ({ albumId, onPlay, onQueued }: AlbumDetailProps) => {
     const { data: album } = useFetched(getAlbum, albumId)
     const { data: tracks, failed } = useFetched(albumTracks, albumId)
 
@@ -74,13 +111,13 @@ const AlbumDetail = ({ albumId, setTrack }: AlbumDetailProps) => {
                 items={tracks}
                 failed={failed}
                 emptyMessage="This album has no tracks."
-                renderItem={track => <TrackRow track={track} setTrack={setTrack} />}
+                renderItem={track => <TrackRow track={track} onPlay={onPlay} onQueued={onQueued} />}
             />
         </>
     )
 }
 
-export const TrackLibrary = ({ setTrack }: LibraryProps) => {
+export const TrackLibrary = ({ onPlay, onQueued }: LibraryProps) => {
     const [albumId, setAlbumId] = useState<number>()
 
     return (
@@ -90,16 +127,16 @@ export const TrackLibrary = ({ setTrack }: LibraryProps) => {
                     label="Search tracks"
                     emptyMessage="No tracks found."
                     search={searchTracks}
-                    renderItem={track => <TrackRow track={track} setTrack={setTrack} onSelectAlbum={setAlbumId} />}
+                    renderItem={track => <TrackRow track={track} onPlay={onPlay} onQueued={onQueued} onSelectAlbum={setAlbumId} />}
                 />
             }
-            detail={albumId && <AlbumDetail key={albumId} albumId={albumId} setTrack={setTrack} />}
+            detail={albumId && <AlbumDetail key={albumId} albumId={albumId} onPlay={onPlay} onQueued={onQueued} />}
             placeholder="Select a track's album to see it here."
         />
     )
 }
 
-export const AlbumLibrary = ({ setTrack }: LibraryProps) => {
+export const AlbumLibrary = ({ onPlay, onQueued }: LibraryProps) => {
     const [albumId, setAlbumId] = useState<number>()
 
     return (
@@ -119,7 +156,7 @@ export const AlbumLibrary = ({ setTrack }: LibraryProps) => {
                     }
                 />
             }
-            detail={albumId && <AlbumDetail key={albumId} albumId={albumId} setTrack={setTrack} />}
+            detail={albumId && <AlbumDetail key={albumId} albumId={albumId} onPlay={onPlay} onQueued={onQueued} />}
             placeholder="Select an album to see its tracks."
         />
     )

@@ -2,6 +2,7 @@ import { QRCodeSVG } from 'qrcode.react'
 import { getNetworkHost } from './api/client'
 import { Message } from './components/Message'
 import { useFetched } from './hooks/useFetched'
+import { Queue, type QueueProps } from './Queue'
 
 import './Home.css'
 
@@ -13,20 +14,27 @@ const getShareUrl = async (): Promise<string> => {
     return isLocalOnly ? `http://${await getNetworkHost()}:${port}` : origin
 }
 
-export const Home = () => {
+interface HomeProps {
+    queue: QueueProps
+}
+
+export const Home = ({ queue }: HomeProps) => {
     const { data: url, failed } = useFetched(getShareUrl, undefined)
 
     return (
-        <section className="home">
-            <h2>Listen on your phone</h2>
-            <p>Connect to the same Wi-Fi and scan the code.</p>
-            {failed && <Message>Couldn't find this computer's network address. Check that the server is running.</Message>}
-            {url && (
-                <>
-                    <QRCodeSVG className="qrCode" value={url} size={240} marginSize={4} title={`QR code for ${url}`} />
-                    <a href={url}>{url}</a>
-                </>
-            )}
-        </section>
+        <div className="home">
+            <Queue {...queue} />
+            <aside className="share">
+                <h3>Use from your phone</h3>
+                <p>Connect to the same Wi-Fi and scan the code.</p>
+                {failed && <Message>Couldn't find this computer's network address. Check that the server is running.</Message>}
+                {url && (
+                    <>
+                        <QRCodeSVG className="qrCode" value={url} size={180} marginSize={4} title={`QR code for ${url}`} />
+                        <a href={url}>{url}</a>
+                    </>
+                )}
+            </aside>
+        </div>
     )
 }

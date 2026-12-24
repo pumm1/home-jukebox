@@ -6,18 +6,20 @@ import unittest
 
 from fastapi.routing import APIRoute
 
-PUBLIC_PATHS = {
-    "/token",
-    "/network-host",
-    "/search-tracks",
-    "/artists",
-    "/albums",
-    "/albums/{release_id}/image",
-    "/track-by-id/{track_id}",
-    "/album/{album_id}",
-    "/album/{album_id}/tracks",
-    "/stream/track/{track_id}",
-    "/stream/{path:path}",
+PUBLIC_ROUTES = {
+    "POST /token",
+    "GET /network-host",
+    "GET /search-tracks",
+    "GET /artists",
+    "GET /albums",
+    "GET /albums/{release_id}/image",
+    "GET /track-by-id/{track_id}",
+    "GET /album/{album_id}",
+    "GET /album/{album_id}/tracks",
+    "GET /stream/track/{track_id}",
+    "GET /stream/{path:path}",
+    "GET /queue",
+    "POST /queue",
 }
 
 
@@ -35,13 +37,14 @@ class RouteProtectionTest(unittest.TestCase):
 
     def test_routes_need_admin_unless_listed_as_public(self):
         unprotected = {
-            route.path
+            f"{method} {route.path}"
             for route in self.main.app.routes
             if isinstance(route, APIRoute)
-            and self.main.require_admin not in [dependency.dependency for dependency in route.dependencies]
+            for method in route.methods
+            if self.main.require_admin not in [dependency.dependency for dependency in route.dependencies]
         }
 
-        self.assertEqual(unprotected, PUBLIC_PATHS)
+        self.assertEqual(unprotected, PUBLIC_ROUTES)
 
 
 if __name__ == "__main__":

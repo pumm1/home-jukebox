@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ADMIN_LOGIN_EXPIRED } from './api/client'
 import { Home } from './Home'
+import { usePlayback } from './hooks/usePlayback'
 import { AlbumLibrary, ArtistLibrary, TrackLibrary } from './Library'
 import Navbar, { type PageModal } from './Navbar'
 import PlayerBarFooter from './PlayerBarFooter'
@@ -11,7 +12,8 @@ import './App.css'
 const App = () => {
     const [isAdmin, setIsAdmin] = useState(!!localStorage.getItem('admin_token'))
     const [pageModal, setPageModal] = useState<PageModal>('home')
-    const [trackId, setTrackId] = useState<number>()
+    const playback = usePlayback()
+    const libraryActions = { onPlay: playback.playTrack, onQueued: playback.refreshQueue }
 
     const logout = () => {
         localStorage.removeItem('admin_token')
@@ -29,14 +31,32 @@ const App = () => {
             <Navbar modal={pageModal} setModal={setPageModal} isAdmin={isAdmin} onLogin={() => setIsAdmin(true)} onLogout={logout} />
 
             <main className="pageContents">
-                {pageModal === 'home' && <Home />}
-                {pageModal === 'tracks' && <TrackLibrary setTrack={setTrackId} />}
-                {pageModal === 'albums' && <AlbumLibrary setTrack={setTrackId} />}
+                {pageModal === 'home' && (
+                    <Home
+                        queue={{
+                            items: playback.queue,
+                            failed: playback.queueFailed,
+                            currentPosition: playback.queuePosition,
+                            isPlaying: playback.isPlayingFromQueue,
+                            isAdmin,
+                            onPlay: playback.playQueueItem,
+                            onChanged: playback.refreshQueue,
+                        }}
+                    />
+                )}
+                {pageModal === 'tracks' && <TrackLibrary {...libraryActions} />}
+                {pageModal === 'albums' && <AlbumLibrary {...libraryActions} />}
                 {pageModal === 'artists' && <ArtistLibrary />}
                 {pageModal === 'settings' && <Settings />}
             </main>
 
-            <PlayerBarFooter trackId={trackId} />
+            <PlayerBarFooter
+                track={playback.track}
+                hasNext={playback.hasNext}
+                onNext={playback.playNext}
+                isLooping={playback.isLooping}
+                onToggleLoop={playback.toggleLoop}
+            />
         </div>
     )
 }

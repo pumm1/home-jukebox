@@ -8,7 +8,7 @@ interface ItemListProps<T> {
     failed?: boolean
     failedMessage?: string
     emptyMessage: string
-    renderItem: (item: T) => React.ReactNode
+    renderItem: (item: T, index: number) => React.ReactNode
 }
 
 export const ItemList = <T extends { id: number | string }>({
@@ -24,7 +24,7 @@ export const ItemList = <T extends { id: number | string }>({
 
     return (
         <div className="itemList">
-            {items.map(item => <Fragment key={item.id}>{renderItem(item)}</Fragment>)}
+            {items.map((item, index) => <Fragment key={item.id}>{renderItem(item, index)}</Fragment>)}
         </div>
     )
 }

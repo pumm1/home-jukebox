@@ -156,18 +156,6 @@ export const searchAlbums = async (query: string): Promise<AlbumRes[]> => {
   return await response.json() as AlbumRes[]
 }
 
-export const getTrackById = async (trackId: number): Promise<TrackRes> => {
-  const response = await fetch(
-    `${API_URL}/track-by-id/${trackId}`
-  );
-
-  if (!response.ok) {
-    throw new Error(`Track by ID failed: ${response.status}`);
-  }
-
-  return await response.json() as TrackRes;
-}
-
 export const searchArtists = async (query: string): Promise<ArtistRes[]> => {
   const params = new URLSearchParams({
     query,
@@ -251,4 +239,40 @@ export const albumTracks = async (album_id: number) => {
   }
 
   return await response.json() as TrackRes[];
+}
+
+export interface QueueItem {
+  id: number
+  position: number
+  track: TrackRes
+}
+
+export const getQueue = async (): Promise<QueueItem[]> => {
+  const response = await fetch(`${API_URL}/queue`)
+
+  if (!response.ok) {
+    throw new Error(`Queue failed: ${response.status}`)
+  }
+
+  return await response.json() as QueueItem[]
+}
+
+export const addToQueue = async (track_id: number) => {
+  const response = await fetch(`${API_URL}/queue`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ track_id }),
+  })
+
+  if (!response.ok) {
+    throw new Error(`Adding to queue failed: ${response.status}`)
+  }
+}
+
+export const removeFromQueue = async (queueItemId: number) => {
+  await adminFetch(`/queue/${queueItemId}`, { method: "DELETE" })
+}
+
+export const clearQueue = async () => {
+  await adminFetch("/queue", { method: "DELETE" })
 }

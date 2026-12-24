@@ -32,12 +32,23 @@ const Slider = ({ label, onChange, ...props }: SliderProps) =>
         {...props}
     />
 
-interface AudioPlayerProps {
+export interface AudioPlayerProps {
     track?: TrackRes
     coverReleaseId?: string | null
+    hasNext: boolean
+    onNext: () => void
+    isLooping: boolean
+    onToggleLoop: () => void
 }
 
-export const AudioPlayer = ({ track, coverReleaseId }: AudioPlayerProps) => {
+export const AudioPlayer = ({
+    track,
+    coverReleaseId,
+    hasNext,
+    onNext,
+    isLooping,
+    onToggleLoop,
+}: AudioPlayerProps) => {
     const audioRef = useRef<HTMLAudioElement>(null)
 
     const [playing, setPlaying] = useState(false)
@@ -57,6 +68,8 @@ export const AudioPlayer = ({ track, coverReleaseId }: AudioPlayerProps) => {
     const togglePlay = () => {
         if (playing) {
             audioRef.current?.pause()
+        } else if (!track) {
+            onNext()
         } else {
             play()
         }
@@ -76,9 +89,12 @@ export const AudioPlayer = ({ track, coverReleaseId }: AudioPlayerProps) => {
     }, [volume])
 
     useEffect(() => {
-        if (!track) return
+        const audio = audioRef.current
+        if (!track || !audio) return
 
-        audioRef.current?.pause()
+        audio.pause()
+        // The same track can be queued twice in a row, and then the audio element doesn't reload by itself
+        audio.currentTime = 0
         const timeout = setTimeout(play, TRACK_CHANGE_DELAY_MS)
 
         return () => clearTimeout(timeout)
@@ -94,7 +110,7 @@ export const AudioPlayer = ({ track, coverReleaseId }: AudioPlayerProps) => {
                 onTimeUpdate={e => setCurrentTime(e.currentTarget.currentTime)}
                 onPlay={() => setPlaying(true)}
                 onPause={() => setPlaying(false)}
-                onEnded={play}
+                onEnded={onNext}
                 onError={e => console.error('Audio loading failed:', e.currentTarget.error)}
             />
 
@@ -115,12 +131,14 @@ export const AudioPlayer = ({ track, coverReleaseId }: AudioPlayerProps) => {
                     icon={playing ? 'pause' : 'play'}
                     label={playing ? 'Pause' : 'Play'}
                     size="large"
-                    disabled={!track}
+                    disabled={!track && !hasNext}
                     onClick={togglePlay}
                 />
+                <IconButton icon="skip" label="Next in queue" disabled={!hasNext} onClick={onNext} />
                 <span className="playerTime">{formatSeconds(currentTime)}</span>
                 <Slider label="Position" value={currentTime} max={duration} step={0.1} onChange={seek} />
                 <span className="playerTime">{formatSeconds(duration)}</span>
+                <IconButton icon="loop" label="Repeat queue" aria-pressed={isLooping} onClick={onToggleLoop} />
             </div>
 
             <div className="playerVolume">

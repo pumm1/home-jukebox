@@ -12,6 +12,7 @@ ALBUMS_TABLE = "albums"
 TRACKS_TABLE = "tracks"
 ARTISTS_META_TABLE = "artist_metas"
 RELEASE_META_TABLE = "release_metas"
+QUEUE_TABLE = "queue_items"
 
 # == for classes == #
 ID_PARAM = 'id'
@@ -188,6 +189,14 @@ class AudioDB:
                     image_data BLOB
                 );
     
+                CREATE TABLE IF NOT EXISTS {QUEUE_TABLE} (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    track_id INTEGER NOT NULL,
+                    position REAL NOT NULL,
+                    added_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (track_id) REFERENCES {TRACKS_TABLE}(id) ON DELETE CASCADE
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_track_title
                     ON {TRACKS_TABLE}(title);
     
@@ -551,6 +560,56 @@ class AudioDB:
                 """,
                 tracks
             )
+            conn.commit()
+
+    def queue_items(self):
+        with self._connect() as conn:
+            cur = conn.execute(
+                f"""
+                SELECT
+                    q.id AS queue_item_id,
+                    q.position,
+                    t.id AS track_id,
+                    t.title AS track_title,
+                    t.artist_id,
+                    t.album_id,
+                    al.title AS album_name,
+                    ar.name AS artist_name
+                FROM {QUEUE_TABLE} q
+                JOIN {TRACKS_TABLE} t
+                    ON q.track_id = t.id
+                LEFT JOIN {ALBUMS_TABLE} al
+                    ON t.album_id = al.id
+                LEFT JOIN {ARTISTS_TABLE} ar
+                    ON t.artist_id = ar.id
+                ORDER BY q.position
+                """
+            )
+
+            return cur.fetchall()
+
+    def add_to_queue(self, track_id: int):
+        with self._connect() as conn:
+            cur = conn.execute(
+                f"INSERT INTO {QUEUE_TABLE} (track_id, position) VALUES (?, 0)",
+                (track_id,)
+            )
+            # Devices remember the last position they played, so positions must keep growing even after
+            # the queue is cleared. Ids are never reused, which makes them safe to use as positions
+            conn.execute(
+                f"UPDATE {QUEUE_TABLE} SET position = id WHERE id = ?",
+                (cur.lastrowid,)
+            )
+            conn.commit()
+
+    def remove_from_queue(self, queue_item_id: int):
+        with self._connect() as conn:
+            conn.execute(f"DELETE FROM {QUEUE_TABLE} WHERE id = ?", (queue_item_id,))
+            conn.commit()
+
+    def clear_queue(self):
+        with self._connect() as conn:
+            conn.execute(f"DELETE FROM {QUEUE_TABLE}")
             conn.commit()
 
     def remove_missing_tracks(self, directory: str, existing_paths: set[str]):
