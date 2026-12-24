@@ -6,11 +6,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from typing import Annotated
 
-from starlette.responses import StreamingResponse, FileResponse, Response
+from starlette.responses import StreamingResponse, FileResponse, JSONResponse, Response
 import os
 import secrets
+import threading
 
 from pydantic import BaseModel
+from requests import RequestException
 
 from audio_dao import AudioDB
 from file_helper import find_file_in_dirs
@@ -81,6 +83,16 @@ def require_admin(token: Annotated[str, Depends(oauth2_scheme)]):
 
 ADMIN_ONLY = [Depends(require_admin)]
 
+scan_lock = threading.Lock()
+
+@app.exception_handler(RequestException)
+def handle_metadata_service_error(request: Request, error: RequestException):
+    print(f"Metadata request failed: {error}")
+    return JSONResponse(status_code=502, content={"detail": "Fetching metadata failed"})
+
+# Routes below use plain "def" so FastAPI runs them in worker threads: their database,
+# file and network calls would otherwise block every other request, including playing music
+
 """
 # == MusicBrainz API == #
 # artist info as json (mbid)
@@ -145,10 +157,14 @@ async def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
     }
 
 @app.post("/scan", dependencies=ADMIN_ONLY)
-async def scan():
-    source_dirs = config_json[CONFIG_SOURCES]
+def scan():
+    if not scan_lock.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="A scan is already running")
 
-    scan_files(audio_db, source_dirs)
+    try:
+        scan_files(audio_db, config_json[CONFIG_SOURCES])
+    finally:
+        scan_lock.release()
 
     return Response(
         "OK",
@@ -159,17 +175,17 @@ async def scan():
 from fastapi import Query
 
 @app.get("/search-tracks")
-async def search_tracks(
+def search_tracks(
     query: str = Query(min_length=1, max_length=100)
 ):
     return search_tracks_from_db(audio_db, query)
 """
 @app.get('/search-tracks')
-async def search(query: str | None):
+def search(query: str | None):
     return search_tracks(audio_db, query)
 
 @app.get('/list-artists', dependencies=ADMIN_ONLY)
-async def list_artists_for_settings(has_mbid: bool | None = None):
+def list_artists_for_settings(has_mbid: bool | None = None):
     return search_artists(audio_db, has_mbid=has_mbid, query='')
 
 class UpdateArtistMBID(BaseModel):
@@ -179,7 +195,7 @@ class SetAlbumReleaseId(BaseModel):
     release_id: str
 
 @app.put("/update-artist-mbid/{artist_id}", dependencies=ADMIN_ONLY)
-async def update_artist_mbid(
+def update_artist_mbid(
     artist_id: int,
     data: UpdateArtistMBID,
 ):
@@ -188,7 +204,7 @@ async def update_artist_mbid(
     return {"status": "ok"}
 
 @app.post("/set-album-release-id/{album_id}", dependencies=ADMIN_ONLY)
-async def set_album_release_id(
+def set_album_release_id(
         album_id: int,
         data: SetAlbumReleaseId
 ):
@@ -206,7 +222,7 @@ def get_albums(query: str | None):
 def get_album_image(release_id: str):
     row = fetch_album_image_by_release_id(audio_db, release_id)
 
-    if row is None:
+    if row is None or row["data"] is None:
         print(f"Album image not found: release_id={release_id!r}")
         raise HTTPException(status_code=404, detail="Image not found")
 
@@ -218,7 +234,7 @@ def get_album_image(release_id: str):
     )
 
 @app.get('/track-by-id/{track_id}')
-async def track_by_id(track_id: int):
+def track_by_id(track_id: int):
     track_opt = get_track_by_id(audio_db, track_id)
     if track_opt is None:
         raise HTTPException(
@@ -228,11 +244,11 @@ async def track_by_id(track_id: int):
     return track_opt
 
 @app.get('/album/{album_id}')
-async def get_album(album_id: int):
+def get_album(album_id: int):
     return get_album_by_id(audio_db, album_id)
 
 @app.get('/album/{album_id}/tracks')
-async def album_trakcs(album_id: int):
+def album_trakcs(album_id: int):
     return list_album_tracks(audio_db, album_id)
 
 def stream_file(requested_path: str, request: Request):
@@ -303,7 +319,7 @@ def stream_file(requested_path: str, request: Request):
 
 
 @app.get("/stream/track/{track_id}")
-async def stream_track(track_id: int, request: Request):
+def stream_track(track_id: int, request: Request):
     track_path = track_path_by_id(audio_db, track_id)
 
     if track_path is None:
@@ -316,5 +332,5 @@ async def stream_track(track_id: int, request: Request):
 
 
 @app.get("/stream/{path:path}")
-async def stream_by_path(path: str, request: Request):
+def stream_by_path(path: str, request: Request):
     return stream_file(path, request)

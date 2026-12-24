@@ -1,4 +1,4 @@
-import json
+import os
 import sqlite3
 
 """
@@ -436,22 +436,10 @@ class AudioDB:
 
             return list(artists.values())
 
-    def update_artist(self, artist_id: int, mbid: str):
-        with self._connect() as conn:
-            conn.execute(
-                f"""
-                UPDATE {ARTISTS_TABLE}
-                SET mbid = ?
-                WHERE id = ?
-                """, (mbid, artist_id, )
-            )
-
-            conn.commit()
-
-
-    def set_artist_meta(
+    def set_artist_metadata(
             self,
             artist_id: int,
+            mbid: str,
             official: str | None,
             spotify: str | None,
             youtube: str | None,
@@ -460,6 +448,14 @@ class AudioDB:
             name: str | None
     ):
         with self._connect() as conn:
+            conn.execute(
+                f"UPDATE {ARTISTS_TABLE} SET mbid = ? WHERE id = ?",
+                (mbid, artist_id),
+            )
+            conn.execute(
+                f"DELETE FROM {ARTISTS_META_TABLE} WHERE artist_id = ?",
+                (artist_id,),
+            )
             conn.execute(
                 f"""
                 INSERT INTO {ARTISTS_META_TABLE}
@@ -491,7 +487,7 @@ class AudioDB:
 
             conn.execute(
                 f"""
-                INSERT INTO {RELEASE_META_TABLE}
+                INSERT OR REPLACE INTO {RELEASE_META_TABLE}
                 (mb_release_id, data, image_name, image_data)
                 VALUES (?, ?, ?, ?)
                 """,
@@ -556,6 +552,42 @@ class AudioDB:
                 tracks
             )
             conn.commit()
+
+    def remove_missing_tracks(self, directory: str, existing_paths: set[str]):
+        directory_prefix = os.path.join(directory, "")
+
+        with self._connect() as conn:
+            rows = conn.execute(f"SELECT id, path FROM {TRACKS_TABLE}").fetchall()
+            missing_ids = [
+                (row["id"],)
+                for row in rows
+                if row["path"].startswith(directory_prefix) and row["path"] not in existing_paths
+            ]
+            conn.executemany(f"DELETE FROM {TRACKS_TABLE} WHERE id = ?", missing_ids)
+            conn.commit()
+
+        print(f"*** Removed {len(missing_ids)} missing tracks ***")
+
+    # Entries with a MusicBrainz ID are kept, because the IDs were entered by hand
+    def remove_empty_albums_and_artists(self):
+        with self._connect() as conn:
+            conn.executescript(
+                f"""
+                BEGIN;
+
+                DELETE FROM {ALBUMS_TABLE}
+                WHERE mb_release_id IS NULL
+                    AND NOT EXISTS (SELECT 1 FROM {TRACKS_TABLE} t WHERE t.album_id = {ALBUMS_TABLE}.id);
+
+                DELETE FROM {ARTISTS_TABLE}
+                WHERE mbid IS NULL
+                    AND NOT EXISTS (SELECT 1 FROM {TRACKS_TABLE} t WHERE t.artist_id = {ARTISTS_TABLE}.id)
+                    AND NOT EXISTS (SELECT 1 FROM {ALBUMS_TABLE} al WHERE al.artist_id = {ARTISTS_TABLE}.id)
+                    AND NOT EXISTS (SELECT 1 FROM {ARTISTS_META_TABLE} am WHERE am.artist_id = {ARTISTS_TABLE}.id);
+
+                COMMIT;
+                """
+            )
 
     """
         def get(self, url):

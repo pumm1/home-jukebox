@@ -1,6 +1,6 @@
 import json
 
-from file_helper import list_dirs, make_path, is_dir, is_not_hidden_file, generate_track_paths, tracks_list
+from file_helper import list_dirs, make_path, is_dir, is_not_hidden_file, is_audio_file, generate_track_paths, tracks_list
 from audio_dao import AudioDB, TrackRes, ArtistRes
 from api_manager import get_release, get_artist_info_by_mbid
 
@@ -70,38 +70,20 @@ def find_multiple_artist_relations(relation: str, relations: list):
     return res
 
 def update_artist(audio_db: AudioDB, artist_id: int, mbid: str):
-    audio_db.update_artist(artist_id, mbid)
-    # TODO: fetch artist info by mbid -> save info about artist web pages etc.
     artist_data = get_artist_info_by_mbid(mbid)
-    """
-    # 6b4e962d-3dbc-4bda-82f0-25d35786f076 (ecca)
-    # 10b7cfe3-a99b-49b3-91ed-b0efb7b32371 (kätilöt)
-    wanted parts:
-    - country
-    - name
-    - disambiguation
-    - relations (array)
-        - if type = [free streaming, youtube, official homepage] -> url.resource
-        -TODO: for 'free streaming' -> check for spotify
-    """
-    country = artist_data['country']
-    name = artist_data['name']
-    disambiguation = artist_data['disambiguation']
-    relations = artist_data['relations']
+    relations = artist_data.get('relations', [])
+    streaming_urls = find_multiple_artist_relations('free streaming', relations)
 
-    streaming_relations = find_multiple_artist_relations('free streaming', relations)
-    spotify = None
-    for streaming_url in streaming_relations:
-        if "spotify" in streaming_url:
-            spotify = streaming_url
-            break
-
-    youtube = find_artist_relation('youtube', relations)
-    official = find_artist_relation('official homepage', relations)
-
-    audio_db.set_artist_meta(artist_id, official, spotify, youtube, country, disambiguation, name)
-
-
+    audio_db.set_artist_metadata(
+        artist_id,
+        mbid,
+        official=find_artist_relation('official homepage', relations),
+        spotify=next((url for url in streaming_urls if "spotify" in url), None),
+        youtube=find_artist_relation('youtube', relations),
+        country=artist_data.get('country'),
+        disambiguation=artist_data.get('disambiguation'),
+        name=artist_data.get('name'),
+    )
 
 def set_album_release_id_and_fetch_data(
     audio_db: AudioDB,
@@ -110,9 +92,7 @@ def set_album_release_id_and_fetch_data(
 ):
     release_data, image_url, image_data = get_release(release_id)
 
-    image_name = PurePosixPath(
-        urlparse(image_url).path
-    ).name
+    image_name = PurePosixPath(urlparse(image_url).path).name if image_url else None
 
     data_text = json.dumps(release_data)
 
@@ -177,61 +157,59 @@ def get_track_by_id(audio_db: AudioDB, track_id: int):
 
 
 
+def get_or_add_artist(audio_db: AudioDB, name: str) -> int:
+    row = audio_db.get_artist_by_name(name)
+    if row is not None:
+        return row["id"]
+
+    print(f"*** Adding new artist [artist = {name}]")
+    return audio_db.add_artist(name)
+
+def get_or_add_album(audio_db: AudioDB, artist_id: int, title: str) -> int:
+    row = audio_db.get_album_by_artist_and_album_name(artist_id, title)
+    if row is not None:
+        return row["id"]
+
+    print(f"*** Adding new album [album = {title}]")
+    return audio_db.add_album(artist_id, title)
+
+def visible_dirs(parent_dir: str) -> list[str]:
+    return [
+        name for name in list_dirs(parent_dir)
+        if is_not_hidden_file(name) and is_dir(make_path(parent_dir, name))
+    ]
+
+def add_tracks_in_dir(audio_db: AudioDB, artist_id: int, album_id: int | None, directory: str) -> set[str]:
+    audio_files = [name for name in list_dirs(directory) if is_audio_file(name)]
+    track_paths = generate_track_paths(directory, audio_files)
+    audio_db.add_tracks(tracks_list(artist_id, album_id, track_paths))
+
+    return {path for _, path in track_paths}
+
+def scan_artist(audio_db: AudioDB, artist: str, artist_dir: str) -> set[str]:
+    artist_id = get_or_add_artist(audio_db, artist)
+    found_paths = add_tracks_in_dir(audio_db, artist_id, None, artist_dir)
+
+    for album in visible_dirs(artist_dir):
+        album_id = get_or_add_album(audio_db, artist_id, album)
+        found_paths |= add_tracks_in_dir(audio_db, artist_id, album_id, make_path(artist_dir, album))
+
+    return found_paths
+
 def scan_files(audio_db: AudioDB, source_dirs: list[str]):
-    track_path_cache.clear()
     for source_dir in source_dirs:
-        media_type_folders = list_dirs(source_dir)
+        music_dir = make_path(source_dir, MUSIC_DIR)
 
-        new_temp_metas = 0
-        for media_folder in media_type_folders:  # series, movies
-            media_type_dir = make_path(source_dir, media_folder)
+        # A missing folder may just be an unplugged drive, so its tracks must stay in the library
+        if not is_dir(music_dir):
+            print(f"Skipping source without a {MUSIC_DIR} folder: {source_dir}")
+            continue
 
-            if media_folder == MUSIC_DIR:
-                print(f'Music path: {media_type_dir}')
-                artist_dirs = list_dirs(media_type_dir)
+        found_paths: set[str] = set()
+        for artist in visible_dirs(music_dir):
+            found_paths |= scan_artist(audio_db, artist, make_path(music_dir, artist))
 
-                for file_or_dir in artist_dirs:
-                    file_or_dir_path = make_path(media_type_dir, file_or_dir)
-                    if is_dir(file_or_dir_path):
-                        artist = file_or_dir
-                        artist_row = audio_db.get_artist_by_name(artist = artist)
-                        artist_exists_in_db = artist_row != None
-                        artist_id = None
-                        if not artist_exists_in_db:
-                            print(f"*** Adding new artist [artist = {artist}]")
-                            artist_id = audio_db.add_artist(artist)
-                        else:
-                            artist_id, artist_name = artist_row
-                        album_dirs_or_singles = list_dirs(file_or_dir_path)
-                        for album_or_single in album_dirs_or_singles:
-                            aos_path = make_path(file_or_dir_path, album_or_single)
-                            is_album = is_dir(aos_path)
-                            if is_album:
-                                album = album_or_single
-                                album_row = audio_db.get_album_by_artist_and_album_name(
-                                    artist_id= artist_id, title=album
-                                )
-                                album_exists_in_db = album_row != None
+        audio_db.remove_missing_tracks(music_dir, found_paths)
 
-                                album_id = None
-                                if not album_exists_in_db:
-                                    print(f'*** Adding new album [artist = {artist}, album = {album}]')
-                                    album_id = audio_db.add_album(artist_id, album)
-                                else:
-                                    album_id, album_title = album_row
-
-                                album_dir = make_path(file_or_dir_path, album)
-
-                                album_tracks = list_dirs(album_dir)
-
-                                track_paths = generate_track_paths(album_dir, album_tracks)
-                                tracks = tracks_list(artist_id, album_id, track_paths)
-                                audio_db.add_tracks(tracks)
-                            elif is_not_hidden_file(album_or_single):
-                                track = album_or_single
-                                print(f'[Track = {track}]')
-                                track_paths = generate_track_paths(file_or_dir_path, [track])
-                                tracks = tracks_list(artist_id, None, track_paths)
-                                audio_db.add_tracks(tracks)
-            elif is_not_hidden_file(media_folder):
-                print(f'Unsupported media type: {media_folder}')
+    audio_db.remove_empty_albums_and_artists()
+    track_path_cache.clear()

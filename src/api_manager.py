@@ -40,6 +40,9 @@ def get_cover_art(release_id: str):
     url = f"{COVER_ART_URL}/{release_id}?fmt=json"
 
     response = session.get(url, timeout=10)
+    # The archive answers 404 when a release has no cover art
+    if response.status_code == 404:
+        return None, None
     response.raise_for_status()
 
     data = response.json()
