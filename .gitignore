@@ -26,5 +26,6 @@ dist-ssr
 src/secrets.json
 src/config.json
 src/__pycache__/
+.venv/
 *.mp3
 */Audio/*

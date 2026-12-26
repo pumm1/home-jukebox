@@ -1,5 +1,6 @@
 import os
 import sqlite3
+from contextlib import closing, contextmanager
 
 """
 # TODO: run this on startup to keep foreign keys up enforced in sqlite
@@ -133,11 +134,14 @@ class AudioDB:
     def __init__(self, db_name: str):
         self.db_name = db_name
 
+    @contextmanager
     def _connect(self):
-        conn = sqlite3.connect(self.db_name)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON")
-        return conn
+        # "with conn" only ends the transaction, it doesn't close the connection
+        with closing(sqlite3.connect(self.db_name)) as conn:
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA foreign_keys = ON")
+            with conn:
+                yield conn
 
     def init_db(self):
         print(f"INITIALIZING DB...")

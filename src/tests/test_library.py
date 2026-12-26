@@ -177,14 +177,23 @@ class FindFileInDirsTest(LibraryTestCase):
         song.touch()
         secret = self.root / "secret.txt"
         secret.touch()
-        os.symlink(secret, self.album_dir / "link.mp3")
         allowed = [str(self.source)]
 
         self.assertEqual(find_file_in_dirs(allowed, "Music/Artist/Album/Song.mp3"), song)
         self.assertEqual(find_file_in_dirs(allowed, str(song)), song)
-        for path in ("../secret.txt", str(secret), "Music/Artist/Album/link.mp3", "Music"):
+        for path in ("../secret.txt", str(secret), "Music"):
             with self.subTest(path=path):
                 self.assertIsNone(find_file_in_dirs(allowed, path))
+
+    def test_ignores_links_to_files_outside_allowed_dirs(self):
+        secret = self.root / "secret.txt"
+        secret.touch()
+        try:
+            os.symlink(secret, self.album_dir / "link.mp3")
+        except OSError:
+            self.skipTest("Creating symlinks on Windows requires Developer Mode or admin rights")
+
+        self.assertIsNone(find_file_in_dirs([str(self.source)], "Music/Artist/Album/link.mp3"))
 
 
 if __name__ == "__main__":
