@@ -39,6 +39,8 @@ export interface AudioPlayerProps {
     onNext: () => void
     isLooping: boolean
     onToggleLoop: () => void
+    isShuffling: boolean
+    onToggleShuffle: () => void
 }
 
 export const AudioPlayer = ({
@@ -48,6 +50,8 @@ export const AudioPlayer = ({
     onNext,
     isLooping,
     onToggleLoop,
+    isShuffling,
+    onToggleShuffle,
 }: AudioPlayerProps) => {
     const audioRef = useRef<HTMLAudioElement>(null)
 
@@ -140,7 +144,8 @@ export const AudioPlayer = ({
                     <Slider label="Position" value={currentTime} max={duration} step={0.1} onChange={seek} />
                     <span className="playerTime">{formatSeconds(duration)}</span>
                 </div>
-                <IconButton icon="loop" label="Repeat queue" aria-pressed={isLooping} onClick={onToggleLoop} />
+                <IconButton icon="loop" label="Repeat" aria-pressed={isLooping} onClick={onToggleLoop} />
+                <IconButton icon="shuffle" label="Shuffle" aria-pressed={isShuffling} onClick={onToggleShuffle} />
             </div>
 
             <div className="playerVolume">

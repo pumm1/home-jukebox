@@ -9,11 +9,12 @@ import play from '../assets/play.svg'
 import queueAdd from '../assets/queue_add.svg'
 import remove from '../assets/remove.svg'
 import search from '../assets/search.svg'
+import shuffle from '../assets/shuffle.svg'
 import skip from '../assets/skip.svg'
 
 import './Icon.css'
 
-const icons = { check, copied, copy, loop, mute, muted, pause, play, queueAdd, remove, search, skip }
+const icons = { check, copied, copy, loop, mute, muted, pause, play, queueAdd, remove, search, shuffle, skip }
 
 export type IconName = keyof typeof icons
 

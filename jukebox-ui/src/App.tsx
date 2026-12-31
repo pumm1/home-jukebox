@@ -56,6 +56,8 @@ const App = () => {
                 onNext={playback.playNext}
                 isLooping={playback.isLooping}
                 onToggleLoop={playback.toggleLoop}
+                isShuffling={playback.isShuffling}
+                onToggleShuffle={playback.toggleShuffle}
             />
         </div>
     )
