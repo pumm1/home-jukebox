@@ -44,6 +44,26 @@ class ScanTest(LibraryTestCase):
 
         self.assertEqual(self.track_titles(), ["Single", "Song"])
 
+    def test_adds_loose_files_without_artist(self):
+        (self.source / "Music" / "Artist-Loose.mp3").touch()
+        (self.album_dir / "Song.mp3").touch()
+
+        self.scan()
+        self.scan()
+
+        tracks = [(track["title"], track["artist_name"]) for track in file_manager.search_tracks(self.db, "")]
+        self.assertCountEqual(tracks, [("Artist-Loose", None), ("Song", "Artist")])
+
+    def test_removes_deleted_loose_file(self):
+        song = self.source / "Music" / "Artist-Song.mp3"
+        song.touch()
+        self.scan()
+
+        song.unlink()
+        self.scan()
+
+        self.assertEqual(self.track_titles(), [])
+
     def test_ignores_files_that_are_not_audio(self):
         for name in ("Song.MP3", ".DS_Store", "._Song.mp3", "cover.jpg"):
             (self.album_dir / name).touch()

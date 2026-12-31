@@ -108,35 +108,6 @@ https://coverartarchive.org/release/a95f2543-e597-4481-99b8-31e5d1d6d0b4
 """
 
 """
-USAGE:
-# /src
-uvicorn main:app --host 0.0.0.0 --port 9000
-
-# under ui dir
-npm run dev -- --host 0.0.0.0
-
-# see own network IP
-$ ipconfig getifaddr en0
-<result>
-# on other device within same network:
-<result>:9001/test.html
-
-about media codecs;
-
-| Media     | Best compatibility | Good modern option | Avoid as default                                  |
-| --------- | ------------------ | ------------------ | ------------------------------------------------- |
-| Video     | H.264/AVC          | H.265/HEVC         | VP8, MPEG-4 Part 2                                |
-| Video     | 8-bit `yuv420p`    | 10-bit HEVC        | unusual pixel formats                             |
-| Audio     | AAC-LC             | Opus               | exotic codecs                                     |
-| Audio     | MP3                | —                  | AC-3/E-AC-3 if broad browser support is important |
-| Container | MP4                | WebM               | MKV for browser playback                          |
-
-TODO:
-- how to make sure codecs are ok?
-- custom UI for streaming
-"""
-
-"""
 TODO:
 - wikidata for artist images or fallback to some album image..?
 - wikidata usage:
@@ -183,15 +154,6 @@ def scan():
         200
     )
 
-"""
-from fastapi import Query
-
-@app.get("/search-tracks")
-def search_tracks(
-    query: str = Query(min_length=1, max_length=100)
-):
-    return search_tracks_from_db(audio_db, query)
-"""
 @app.get('/search-tracks')
 def search(query: str | None):
     return search_tracks(audio_db, query)

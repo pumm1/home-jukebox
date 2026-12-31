@@ -52,7 +52,7 @@ def search_tracks(audio_db: AudioDB, query: str | None):
         for row in rows
     ]
 
-# require_settings; True/False for mbid existing; None = don't care about mbid
+# has_mbid: None returns all artists
 def search_artists(audio_db: AudioDB, query: str | None, has_mbid: bool | None):
     if query is None:
         query = ''
@@ -172,7 +172,7 @@ def visible_dirs(parent_dir: str) -> list[str]:
         if is_not_hidden_file(name) and is_dir(make_path(parent_dir, name))
     ]
 
-def add_tracks_in_dir(audio_db: AudioDB, artist_id: int, album_id: int | None, directory: str) -> set[str]:
+def add_tracks_in_dir(audio_db: AudioDB, artist_id: int | None, album_id: int | None, directory: str) -> set[str]:
     audio_files = [name for name in list_dirs(directory) if is_audio_file(name)]
     track_paths = generate_track_paths(directory, audio_files)
     audio_db.add_tracks(tracks_list(artist_id, album_id, track_paths))
@@ -198,7 +198,7 @@ def scan_files(audio_db: AudioDB, source_dirs: list[str]):
             print(f"Skipping source without a {MUSIC_DIR} folder: {source_dir}")
             continue
 
-        found_paths: set[str] = set()
+        found_paths = add_tracks_in_dir(audio_db, None, None, music_dir)
         for artist in visible_dirs(music_dir):
             found_paths |= scan_artist(audio_db, artist, make_path(music_dir, artist))
 

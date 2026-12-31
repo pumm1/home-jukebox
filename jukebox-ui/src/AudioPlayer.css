@@ -35,11 +35,16 @@
 }
 
 .playerControls,
+.playerSeek,
 .playerVolume {
     display: flex;
     align-items: center;
     gap: 12px;
     min-width: 0;
+}
+
+.playerSeek {
+    flex: 1;
 }
 
 .playerVolume {
@@ -64,16 +69,27 @@
 
 @media (max-width: 700px) {
     .audioPlayer {
-        grid-template-columns: minmax(0, 1fr) auto;
-        gap: 8px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
     }
 
+    .playerTrack,
+    .playerSeek {
+        flex: 0 0 100%;
+    }
+
+    /* Lets the buttons share a row with the volume, below the seek bar */
     .playerControls {
-        grid-column: 1 / -1;
-        grid-row: 2;
+        display: contents;
     }
 
-    .playerVolume .slider {
-        width: 90px;
+    .playerControls > .iconButton,
+    .playerVolume {
+        order: 1;
+    }
+
+    .playerVolume {
+        flex: 1;
     }
 }

@@ -27,5 +27,6 @@ src/secrets.json
 src/config.json
 src/__pycache__/
 .venv/
+*.db
 *.mp3
 */Audio/*

@@ -28,7 +28,7 @@ Create `src/config.json`:
 ```json
 {
   "db_name": "jukebox.db",
-  "sources": ["D:/Media"],
+  "sources": ["<path_to>/Media"],
   "internal_pw": "admin-password"
 }
 ```
@@ -40,9 +40,12 @@ Create `src/config.json`:
 Music must be organized like this:
 
 ```
-D:/Media/Music/<artist>/<album>/<track>.mp3
-D:/Media/Music/<artist>/<track>.mp3
+<path_to>/Media/Music/<artist>/<album>/<track>.mp3
+<path_to>/Media/Music/<artist>/<track>.mp3
+<path_to>/Media/Music/<track>.mp3
 ```
+
+Files directly under `Music` are added without an artist.
 
 Supported files: mp3, m4a, aac, flac, ogg, opus, wav.
 

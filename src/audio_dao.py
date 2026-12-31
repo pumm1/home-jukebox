@@ -2,12 +2,6 @@ import os
 import sqlite3
 from contextlib import closing, contextmanager
 
-"""
-# TODO: run this on startup to keep foreign keys up enforced in sqlite
-conn = sqlite3.connect("audio_library.db")
-conn.execute("PRAGMA foreign_keys = ON")
-"""
-
 ARTISTS_TABLE = "artists"
 ALBUMS_TABLE = "albums"
 TRACKS_TABLE = "tracks"
@@ -218,7 +212,6 @@ class AudioDB:
             conn.commit()
         print(f"*** DB INITIALIZED ***")
 
-    # value = json as string
     def add_artist(self, name: str):
         with self._connect() as conn:
             cur = conn.execute(
@@ -244,9 +237,6 @@ class AudioDB:
 
             return cur.lastrowid
 
-    """
-    tracks = artist_id, album_id, title, path
-    """
     def track_by_id(self, track_id):
         with self._connect() as conn:
             cur = conn.execute(
@@ -381,7 +371,6 @@ class AudioDB:
 
             return cur.fetchall()
 
-    # mb_release_id
     def list_artists(self, has_mbid, query):
         q = f"%{query}%"
 
@@ -651,13 +640,3 @@ class AudioDB:
                 COMMIT;
                 """
             )
-
-    """
-        def get(self, url):
-        cur = self.conn.execute(
-            "SELECT data FROM metadata WHERE url=?",
-            [url]
-        )
-        row = cur.fetchone()
-        return json.loads(row[0]) if row else None
-    """
