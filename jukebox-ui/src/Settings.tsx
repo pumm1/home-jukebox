@@ -1,18 +1,28 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { listArtistReleases } from './api/apiClient'
-import { listArtists, updateAlbumReleaseId, updateArtistMBID, type AlbumRes, type ArtistRes } from './api/client'
+import { listArtists, searchTracks, updateAlbumReleaseId, updateArtistMBID, updateTrackTitle } from './api/client'
+import type { AlbumRes, ArtistRes, TrackRes } from './api/client'
 import { AlbumCover } from './components/AlbumCover'
 import { Button, IconButton } from './components/Button'
 import { CopyableText } from './components/CopyableText'
 import { ItemList } from './components/ItemList'
 import { ListRow } from './components/ListRow'
 import { SaveIdField } from './components/SaveIdField'
+import { SearchableList } from './components/SearchableList'
 import { SegmentedControl, type SegmentOption } from './components/SegmentedControl'
 import { SplitView } from './components/SplitView'
+import { TextInput } from './components/TextInput'
 import { useFetched } from './hooks/useFetched'
 import { MusicBrainzArtistSearch } from './MusicBrainzArtistSearch'
 
 import './Settings.css'
+
+type Section = 'artists' | 'tracks'
+
+const sectionOptions: SegmentOption<Section>[] = [
+    { value: 'artists', label: 'Artists' },
+    { value: 'tracks', label: 'Tracks' },
+]
 
 type MbidFilter = 'all' | 'set' | 'missing'
 
@@ -21,9 +31,6 @@ const mbidFilterOptions: SegmentOption<MbidFilter>[] = [
     { value: 'set', label: 'With MBID' },
     { value: 'missing', label: 'Without MBID' },
 ]
-
-const listArtistsByFilter = (filter: MbidFilter) =>
-    listArtists(filter === 'all' ? undefined : filter === 'set')
 
 interface AlbumSettingProps {
     album: AlbumRes
@@ -120,11 +127,76 @@ const ReleaseGroups = ({ mbid, onClose }: ReleaseGroupsProps) => {
     )
 }
 
-const Settings = () => {
+interface TrackSettingProps {
+    track: TrackRes
+}
+
+const TrackSetting = ({ track }: TrackSettingProps) => {
+    const [savedTitle, setSavedTitle] = useState(track.title)
+    const [draft, setDraft] = useState(track.title)
+    const [isSaving, setIsSaving] = useState(false)
+    const [failed, setFailed] = useState(false)
+
+    const title = draft.trim()
+
+    const save = async (event: React.SubmitEvent) => {
+        event.preventDefault()
+        setIsSaving(true)
+        setFailed(false)
+        try {
+            await updateTrackTitle(track.id, title)
+            setSavedTitle(title)
+            setDraft(title)
+        } catch (error) {
+            console.error('Saving the track name failed', error)
+            setFailed(true)
+        } finally {
+            setIsSaving(false)
+        }
+    }
+
+    return (
+        <form className="trackSetting" onSubmit={save}>
+            <div className="trackSettingField">
+                <TextInput label="Track name" value={draft} disabled={isSaving} onChange={setDraft} />
+                <Button type="submit" disabled={isSaving || !title || title === savedTitle}>
+                    {isSaving ? 'Saving…' : 'Save'}
+                </Button>
+            </div>
+            <span className="trackSettingInfo">
+                {[track.artist_name, track.album_name].filter(Boolean).join(' · ')}
+            </span>
+            {failed && <span className="trackSettingError" role="alert">Couldn't save this name.</span>}
+        </form>
+    )
+}
+
+interface SettingsSectionProps {
+    heading: React.ReactNode
+}
+
+const TrackSettings = ({ heading }: SettingsSectionProps) =>
+    <SplitView
+        main={
+            <SearchableList
+                header={<header className="settingsHeader">{heading}</header>}
+                label="Search tracks"
+                emptyMessage="No tracks found."
+                search={searchTracks}
+                renderItem={track => <TrackSetting track={track} />}
+            />
+        }
+        placeholder="Edited names are only used in the jukebox. Files are not renamed."
+    />
+
+const ArtistSettings = ({ heading }: SettingsSectionProps) => {
     const [filter, setFilter] = useState<MbidFilter>('all')
     const [releasesMbid, setReleasesMbid] = useState<string>()
     const [searchName, setSearchName] = useState('')
-    const { data: artists, failed } = useFetched(listArtistsByFilter, filter)
+    const search = useCallback(
+        (query: string) => listArtists(query, filter === 'all' ? undefined : filter === 'set'),
+        [filter],
+    )
 
     const closeReleases = () => setReleasesMbid(undefined)
 
@@ -136,25 +208,25 @@ const Settings = () => {
     return (
         <SplitView
             main={
-                <>
-                    <header className="settingsHeader">
-                        <h2>Settings</h2>
-                        <SegmentedControl
-                            label="Filter artists"
-                            options={mbidFilterOptions}
-                            value={filter}
-                            onChange={setFilter}
-                        />
-                    </header>
-                    <ItemList
-                        items={artists}
-                        failed={failed}
-                        emptyMessage="No artists match this filter."
-                        renderItem={artist =>
-                            <ArtistSetting artist={artist} onListReleases={setReleasesMbid} onFindMbid={findMbid} />
-                        }
-                    />
-                </>
+                <SearchableList
+                    header={
+                        <header className="settingsHeader">
+                            {heading}
+                            <SegmentedControl
+                                label="Filter artists"
+                                options={mbidFilterOptions}
+                                value={filter}
+                                onChange={setFilter}
+                            />
+                        </header>
+                    }
+                    label="Search artists"
+                    emptyMessage="No artists found."
+                    search={search}
+                    renderItem={artist =>
+                        <ArtistSetting artist={artist} onListReleases={setReleasesMbid} onFindMbid={findMbid} />
+                    }
+                />
             }
             detail={releasesMbid
                 ? <ReleaseGroups key={releasesMbid} mbid={releasesMbid} onClose={closeReleases} />
@@ -162,6 +234,20 @@ const Settings = () => {
             }
         />
     )
+}
+
+const Settings = () => {
+    const [section, setSection] = useState<Section>('artists')
+    const heading = (
+        <div className="settingsHeading">
+            <h2>Settings</h2>
+            <SegmentedControl label="Settings section" options={sectionOptions} value={section} onChange={setSection} />
+        </div>
+    )
+
+    return section === 'artists'
+        ? <ArtistSettings heading={heading} />
+        : <TrackSettings heading={heading} />
 }
 
 export default Settings

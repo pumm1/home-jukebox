@@ -172,8 +172,8 @@ export const searchArtists = async (query: string): Promise<ArtistRes[]> => {
   return await response.json() as ArtistRes[];
 }
 
-export const listArtists = async (has_mbid?: boolean): Promise<ArtistRes[]> => {
-  const params = new URLSearchParams();
+export const listArtists = async (query: string, has_mbid?: boolean): Promise<ArtistRes[]> => {
+  const params = new URLSearchParams({ query });
 
   if (has_mbid !== undefined) {
     params.set("has_mbid", String(has_mbid));
@@ -204,6 +204,14 @@ export const updateArtistMBID = async (
   );
 
   console.log("Artist MBID updated");
+}
+
+export const updateTrackTitle = async (trackId: number, title: string) => {
+  await adminFetch(`/update-track-title/${trackId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ title }),
+  })
 }
 
 export const updateAlbumReleaseId = async (

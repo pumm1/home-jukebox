@@ -204,5 +204,6 @@ def scan_files(audio_db: AudioDB, source_dirs: list[str]):
 
         audio_db.remove_missing_tracks(music_dir, found_paths)
 
+    audio_db.remove_tracks_outside([make_path(source_dir, MUSIC_DIR) for source_dir in source_dirs])
     audio_db.remove_empty_albums_and_artists()
     track_path_cache.clear()

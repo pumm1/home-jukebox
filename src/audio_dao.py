@@ -1,6 +1,8 @@
-import os
 import sqlite3
+from collections.abc import Callable
 from contextlib import closing, contextmanager
+
+from file_helper import is_inside
 
 ARTISTS_TABLE = "artists"
 ALBUMS_TABLE = "albums"
@@ -605,20 +607,30 @@ class AudioDB:
             conn.execute(f"DELETE FROM {QUEUE_TABLE}")
             conn.commit()
 
-    def remove_missing_tracks(self, directory: str, existing_paths: set[str]):
-        directory_prefix = os.path.join(directory, "")
-
+    def update_track_title(self, track_id: int, title: str) -> bool:
         with self._connect() as conn:
-            rows = conn.execute(f"SELECT id, path FROM {TRACKS_TABLE}").fetchall()
-            missing_ids = [
-                (row["id"],)
-                for row in rows
-                if row["path"].startswith(directory_prefix) and row["path"] not in existing_paths
-            ]
-            conn.executemany(f"DELETE FROM {TRACKS_TABLE} WHERE id = ?", missing_ids)
+            cur = conn.execute(
+                f"UPDATE {TRACKS_TABLE} SET title = ? WHERE id = ?",
+                (title, track_id),
+            )
             conn.commit()
 
-        print(f"*** Removed {len(missing_ids)} missing tracks ***")
+            return cur.rowcount > 0
+
+    def remove_missing_tracks(self, directory: str, existing_paths: set[str]):
+        self._remove_tracks(lambda path: is_inside(path, directory) and path not in existing_paths)
+
+    def remove_tracks_outside(self, directories: list[str]):
+        self._remove_tracks(lambda path: not any(is_inside(path, directory) for directory in directories))
+
+    def _remove_tracks(self, should_remove: Callable[[str], bool]):
+        with self._connect() as conn:
+            rows = conn.execute(f"SELECT id, path FROM {TRACKS_TABLE}").fetchall()
+            removed_ids = [(row["id"],) for row in rows if should_remove(row["path"])]
+            conn.executemany(f"DELETE FROM {TRACKS_TABLE} WHERE id = ?", removed_ids)
+            conn.commit()
+
+        print(f"*** Removed {len(removed_ids)} tracks ***")
 
     # Entries with a MusicBrainz ID are kept, because the IDs were entered by hand
     def remove_empty_albums_and_artists(self):

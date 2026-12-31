@@ -12,7 +12,7 @@ import secrets
 import socket
 import threading
 
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 from requests import RequestException
 
 from audio_dao import AudioDB
@@ -159,8 +159,8 @@ def search(query: str | None):
     return search_tracks(audio_db, query)
 
 @app.get('/list-artists', dependencies=ADMIN_ONLY)
-def list_artists_for_settings(has_mbid: bool | None = None):
-    return search_artists(audio_db, has_mbid=has_mbid, query='')
+def list_artists_for_settings(query: str | None = None, has_mbid: bool | None = None):
+    return search_artists(audio_db, has_mbid=has_mbid, query=query)
 
 class UpdateArtistMBID(BaseModel):
     mbid: str
@@ -183,6 +183,16 @@ def set_album_release_id(
         data: SetAlbumReleaseId
 ):
     set_album_release_id_and_fetch_data(audio_db, album_id, data.release_id)
+
+class UpdateTrackTitle(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+
+@app.put("/update-track-title/{track_id}", dependencies=ADMIN_ONLY)
+def update_track_title(track_id: int, data: UpdateTrackTitle):
+    if not audio_db.update_track_title(track_id, data.title):
+        raise HTTPException(status_code=404, detail="Track not found")
+
+    return {"status": "ok"}
 
 @app.get("/artists")
 def get_albums(query: str | None):

@@ -113,6 +113,44 @@ class ScanTest(LibraryTestCase):
 
         self.assertEqual(self.track_titles(), ["Song"])
 
+    def test_handles_source_written_with_forward_slashes(self):
+        for name in ("Deleted.mp3", "Kept.mp3"):
+            (self.album_dir / name).touch()
+        sources = [self.source.as_posix()]
+        file_manager.scan_files(self.db, sources)
+
+        (self.album_dir / "Deleted.mp3").unlink()
+        file_manager.scan_files(self.db, sources)
+
+        self.assertEqual(self.track_titles(), ["Kept"])
+
+    def test_removes_tracks_of_source_no_longer_configured(self):
+        other_source = self.root / "source2"
+        other_music = other_source / "Music"
+        other_music.mkdir(parents=True)
+        (other_music / "Other.mp3").touch()
+        song = self.album_dir / "Song.mp3"
+        song.touch()
+        file_manager.scan_files(self.db, [str(self.source), str(other_source)])
+
+        file_manager.scan_files(self.db, [str(other_source)])
+
+        self.assertEqual(self.track_titles(), ["Other"])
+        self.assertTrue(song.exists())
+
+    def test_keeps_edited_title(self):
+        (self.album_dir / "Song.mp3").touch()
+        self.scan()
+        track_id = file_manager.search_tracks(self.db, "")[0]["id"]
+
+        self.assertTrue(self.db.update_track_title(track_id, "Edited"))
+        self.scan()
+
+        self.assertEqual(self.track_titles(), ["Edited"])
+
+    def test_reports_editing_unknown_track(self):
+        self.assertFalse(self.db.update_track_title(1, "Edited"))
+
 
 class MetadataTest(LibraryTestCase):
     def setUp(self):

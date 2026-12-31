@@ -16,6 +16,10 @@ def is_audio_file(file_name: str) -> bool:
 def is_dir(absolute_path: str) -> bool:
     return os.path.isdir(absolute_path)
 
+# Compares paths instead of text, because the config may use "/" where Windows paths have "\"
+def is_inside(path: str, directory: str) -> bool:
+    return Path(path).is_relative_to(directory)
+
 def list_dirs(absolute_path: str):
     return os.listdir(absolute_path)
 

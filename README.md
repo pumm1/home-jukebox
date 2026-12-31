@@ -80,10 +80,12 @@ The UI expects these ports: 9000 for the backend, 5173 for the UI.
 
 1. Open http://localhost:5173. On other devices, scan the QR code on the home page.
 2. Select **Admin login** and enter `internal_pw`.
-3. Select **Scan** to load the music. Scan again after adding or removing files.
+3. Select **Scan** to load the music. Scan again after adding or removing files or changing `sources`.
 4. Play tracks or add them to the queue from **Tracks** or **Albums**.
 
 To fetch artist info and album covers, set the MusicBrainz IDs in **Settings** (admin only).
+
+Track names can be edited in **Settings** > **Tracks**. Files are not renamed.
 
 ## Tests
 
