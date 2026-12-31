@@ -14,7 +14,7 @@ import { useFetched } from './hooks/useFetched'
 import './Library.css'
 
 interface LibraryProps {
-    onPlay: (track: TrackRes) => void
+    onPlay: (track: TrackRes, tracks: TrackRes[]) => void
     onQueued: () => void
 }
 
@@ -51,10 +51,12 @@ const AddToQueueButton = ({ track, onQueued }: AddToQueueButtonProps) => {
 
 interface TrackRowProps extends LibraryProps {
     track: TrackRes
+    /** The list this row is in, played onwards from the track */
+    tracks: TrackRes[]
     onSelectAlbum?: (id: number) => void
 }
 
-const TrackRow = ({ track, onPlay, onQueued, onSelectAlbum }: TrackRowProps) => {
+const TrackRow = ({ track, tracks, onPlay, onQueued, onSelectAlbum }: TrackRowProps) => {
     const { title, artist_name, album_id, album_name } = track
 
     return (
@@ -71,7 +73,7 @@ const TrackRow = ({ track, onPlay, onQueued, onSelectAlbum }: TrackRowProps) => 
             trailing={
                 <>
                     <AddToQueueButton track={track} onQueued={onQueued} />
-                    <IconButton icon="play" label={`Play ${title}`} onClick={() => onPlay(track)} />
+                    <IconButton icon="play" label={`Play ${title}`} onClick={() => onPlay(track, tracks)} />
                 </>
             }
         />
@@ -111,7 +113,7 @@ const AlbumDetail = ({ albumId, onPlay, onQueued }: AlbumDetailProps) => {
                 items={tracks}
                 failed={failed}
                 emptyMessage="This album has no tracks."
-                renderItem={track => <TrackRow track={track} onPlay={onPlay} onQueued={onQueued} />}
+                renderItem={(track, _index, tracks) => <TrackRow track={track} tracks={tracks} onPlay={onPlay} onQueued={onQueued} />}
             />
         </>
     )
@@ -127,7 +129,7 @@ export const TrackLibrary = ({ onPlay, onQueued }: LibraryProps) => {
                     label="Search tracks"
                     emptyMessage="No tracks found."
                     search={searchTracks}
-                    renderItem={track => <TrackRow track={track} onPlay={onPlay} onQueued={onQueued} onSelectAlbum={setAlbumId} />}
+                    renderItem={(track, _index, tracks) => <TrackRow track={track} tracks={tracks} onPlay={onPlay} onQueued={onQueued} onSelectAlbum={setAlbumId} />}
                 />
             }
             detail={albumId && <AlbumDetail key={albumId} albumId={albumId} onPlay={onPlay} onQueued={onQueued} />}

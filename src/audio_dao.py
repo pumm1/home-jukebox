@@ -338,6 +338,7 @@ class AudioDB:
                             ON t.artist_id = ar.id
                         WHERE
                             al.id = ?
+                        ORDER BY t.path
                         """,
                 (album_id,)
             )

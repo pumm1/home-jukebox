@@ -134,7 +134,7 @@ export const AudioPlayer = ({
                     disabled={!track && !hasNext}
                     onClick={togglePlay}
                 />
-                <IconButton icon="skip" label="Next in queue" disabled={!hasNext} onClick={onNext} />
+                <IconButton icon="skip" label="Next track" disabled={!hasNext} onClick={onNext} />
                 <div className="playerSeek">
                     <span className="playerTime">{formatSeconds(currentTime)}</span>
                     <Slider label="Position" value={currentTime} max={duration} step={0.1} onChange={seek} />

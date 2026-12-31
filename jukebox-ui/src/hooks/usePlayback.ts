@@ -11,6 +11,8 @@ const LOOP_KEY = 'queue_loop'
  */
 export const usePlayback = () => {
     const [track, setTrack] = useState<TrackRes>()
+    /** The library list the track was started from. It plays to the end before the queue continues. */
+    const [trackList, setTrackList] = useState<TrackRes[]>([])
     const [isPlayingFromQueue, setIsPlayingFromQueue] = useState(false)
     const [queue, setQueue] = useState<QueueItem[]>()
     const [queueFailed, setQueueFailed] = useState(false)
@@ -40,13 +42,15 @@ export const usePlayback = () => {
         }
     }, [refreshQueue])
 
-    const playTrack = (libraryTrack: TrackRes) => {
+    const playTrack = (libraryTrack: TrackRes, tracks: TrackRes[]) => {
         setTrack(libraryTrack)
+        setTrackList(tracks)
         setIsPlayingFromQueue(false)
     }
 
     const playQueueItem = (item: QueueItem) => {
         setTrack(item.track)
+        setTrackList([])
         setIsPlayingFromQueue(true)
         setQueuePosition(item.position)
         localStorage.setItem(POSITION_KEY, String(item.position))
@@ -57,11 +61,19 @@ export const usePlayback = () => {
         localStorage.setItem(LOOP_KEY, String(!isLooping))
     }
 
-    const findNext = (items: QueueItem[]): QueueItem | undefined =>
+    const currentIndex = trackList.findIndex(({ id }) => id === track?.id)
+    const nextInList = currentIndex >= 0 ? trackList[currentIndex + 1] : undefined
+
+    const findNextInQueue = (items: QueueItem[]): QueueItem | undefined =>
         items.find(item => item.position > queuePosition) ?? (isLooping ? items[0] : undefined)
 
     const playNext = async () => {
-        const next = findNext(await refreshQueue())
+        if (nextInList) {
+            setTrack(nextInList)
+            return
+        }
+
+        const next = findNextInQueue(await refreshQueue())
         if (next) playQueueItem(next)
     }
 
@@ -72,7 +84,7 @@ export const usePlayback = () => {
         queue,
         queueFailed,
         queuePosition,
-        hasNext: !!queue && !!findNext(queue),
+        hasNext: !!nextInList || (!!queue && !!findNextInQueue(queue)),
         isLooping,
         toggleLoop,
         refreshQueue,

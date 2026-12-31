@@ -11,7 +11,7 @@ interface SearchableListProps<T> {
     header?: React.ReactNode
     emptyMessage: string
     search: (query: string) => Promise<T[]>
-    renderItem: (item: T) => React.ReactNode
+    renderItem: (item: T, index: number, items: T[]) => React.ReactNode
 }
 
 export const SearchableList = <T extends { id: number }>({ label, header, search, ...listProps }: SearchableListProps<T>) => {
